@@ -5,6 +5,7 @@ import { BarChart3, CandlestickChart, ChevronDown, LineChart, Maximize2, Minimiz
 import { DataCredit } from "@/components/brand/data-credit";
 import { CandleChart } from "@/components/terminal/candle-chart";
 import { PoolStats } from "@/components/terminal/pool-stats";
+import { HoldersPanel } from "@/components/terminal/holders-panel";
 import { PoolsList } from "@/components/terminal/pools-list";
 import { TradesTable } from "@/components/terminal/trades-table";
 import { formatClock, formatCompactOrDash } from "@/lib/format";
@@ -275,8 +276,8 @@ export function TokenTerminal({ mint, initialPool, fallback, onPrice }: Props) {
 
       {/* Trades / Pools */}
       <div>
-        <div className="grid grid-cols-2 rounded-xl border border-border p-1" role="tablist" aria-label="Market data">
-          {(["trades", "pools"] as const).map((tab) => (
+        <div className="grid grid-cols-3 rounded-xl border border-border p-1" role="tablist" aria-label="Market data">
+          {(["trades", "pools", "holders"] as const).map((tab) => (
             <button
               key={tab}
               type="button"
@@ -285,7 +286,7 @@ export function TokenTerminal({ mint, initialPool, fallback, onPrice }: Props) {
               onClick={() => setTerminalPrefs({ tab })}
               className={`h-10 rounded-lg text-sm font-medium transition active:scale-[0.98] ${prefs.tab === tab ? "bg-fg text-bg" : "text-muted hover:text-fg"}`}
             >
-              {tab === "trades" ? "Trades" : `Pools${pools ? ` (${pools.length})` : ""}`}
+              {tab === "trades" ? "Trades" : tab === "holders" ? "Holders" : `Pools${pools ? ` (${pools.length})` : ""}`}
             </button>
           ))}
         </div>
@@ -300,6 +301,8 @@ export function TokenTerminal({ mint, initialPool, fallback, onPrice }: Props) {
               onMinUsd={(minUsd) => setTerminalPrefs({ minUsd })}
               onRetry={() => void tradesApi.refresh()}
             />
+          ) : prefs.tab === "holders" ? (
+            <HoldersPanel mint={mint} />
           ) : (
             <PoolsList pools={pools} selected={pool} onSelect={selectPool} onWarm={(address) => warm(address, prefs.tf)} />
           )}

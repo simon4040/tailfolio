@@ -15,8 +15,11 @@ import {
   type StockToken,
   type Timeframe,
   type TokenDetail,
+  type TokenHolder,
   type Trade,
   type TxnWindow,
+  type HoldersReport,
+  type WalletPnl,
 } from "@/lib/types";
 import type { RiskInput } from "@/lib/risk";
 
@@ -925,4 +928,100 @@ export async function getPreIpoAssets(): Promise<PreIpoAsset[]> {
       ];
     })
     .sort((a, b) => (b.marketCapUsd ?? 0) - (a.marketCapUsd ?? 0));
+}
+
+/* ---------- Wallet PnL and token holders (Analyst plan and above) ---------- */
+
+interface PnlResponse {
+  data?: {
+    attributes?: {
+      total_realized_pnl_usd?: string | null;
+      total_unrealized_pnl_usd?: string | null;
+      total_tokens?: number;
+      token_stats?: {
+        address: string;
+        name: string;
+        symbol: string;
+        realized_pnl_usd?: string | null;
+        unrealized_pnl_usd?: string | null;
+        average_buy_price_usd?: string | null;
+        average_sell_price_usd?: string | null;
+        total_buy_count?: number;
+        total_sell_count?: number;
+        total_buy_usd?: string | null;
+        total_sell_usd?: string | null;
+      }[];
+    };
+  };
+}
+
+const SOL_ADDRESS_RE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
+
+/** All-time realized and unrealized PnL for a Solana wallet, with per-token buy and sell stats. */
+export async function getWalletPnl(address: string): Promise<WalletPnl> {
+  if (!SOL_ADDRESS_RE.test(address)) throw new CoinGeckoError("Invalid address", 400);
+  const res = await cg<PnlResponse>(`/onchain/wallets/${address}/pnl?networks=solana&sort=total_buy_usd_desc&per_page=300`, 120);
+  const a = res.data?.attributes;
+  const tokens = (a?.token_stats ?? []).map((t) => ({
+    mint: t.address,
+    symbol: t.symbol,
+    name: t.name,
+    realizedUsd: num(t.realized_pnl_usd),
+    unrealizedUsd: num(t.unrealized_pnl_usd),
+    avgBuyUsd: num(t.average_buy_price_usd),
+    avgSellUsd: num(t.average_sell_price_usd),
+    buys: t.total_buy_count ?? 0,
+    sells: t.total_sell_count ?? 0,
+    totalBuyUsd: num(t.total_buy_usd),
+    totalSellUsd: num(t.total_sell_usd),
+  }));
+  return { realizedUsd: num(a?.total_realized_pnl_usd), unrealizedUsd: num(a?.total_unrealized_pnl_usd), tokenCount: a?.total_tokens ?? tokens.length, tokens };
+}
+
+interface HoldersResponse {
+  data?: {
+    attributes?: {
+      last_updated_at?: string;
+      holders?: {
+        rank: number;
+        address: string;
+        label?: string | null;
+        amount?: string | null;
+        percentage?: string | null;
+        value?: string | null;
+        explorer_url?: string | null;
+      }[];
+    };
+  };
+}
+interface HoldersChartResponse {
+  data?: { attributes?: { token_holders_list?: [string, number][] } };
+}
+
+/** Top holders of a Solana token plus how its holder count has changed over 30 days. */
+export async function getTokenHolders(mint: string): Promise<HoldersReport> {
+  if (!SOL_ADDRESS_RE.test(mint)) throw new CoinGeckoError("Invalid mint", 400);
+  const [top, chart] = await Promise.allSettled([
+    cg<HoldersResponse>(`/onchain/networks/solana/tokens/${mint}/top_holders?holders=10`, 300),
+    cg<HoldersChartResponse>(`/onchain/networks/solana/tokens/${mint}/holders_chart?days=30`, 900),
+  ]);
+  if (top.status === "rejected" && chart.status === "rejected") throw top.reason;
+  const a = top.status === "fulfilled" ? top.value.data?.attributes : undefined;
+  const holders: TokenHolder[] = (a?.holders ?? []).map((h) => ({
+    rank: h.rank,
+    address: h.address,
+    label: h.label ?? null,
+    amount: num(h.amount),
+    pct: num(h.percentage),
+    valueUsd: num(h.value),
+    explorerUrl: h.explorer_url ?? null,
+  }));
+  const trend =
+    chart.status === "fulfilled"
+      ? (chart.value.data?.attributes?.token_holders_list ?? []).flatMap(([iso, count]) => {
+          const t = Math.floor(Date.parse(iso) / 1000);
+          return Number.isFinite(t) && typeof count === "number" ? [{ t, count }] : [];
+        })
+      : [];
+  return { holders, trend, updatedAt: a?.last_updated_at ?? null };
 }

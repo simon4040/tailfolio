@@ -10,7 +10,7 @@ export interface TerminalPrefs {
   volume: boolean;
   /** Poll for new candles and trades. Off = paused. */
   live: boolean;
-  tab: "trades" | "pools";
+  tab: "trades" | "pools" | "holders";
   side: "all" | "buy" | "sell";
   /** Minimum trade size in USD shown in the trades table */
   minUsd: number;
@@ -43,7 +43,7 @@ function sanitize(input: Partial<TerminalPrefs>): TerminalPrefs {
     chart: input.chart === "line" ? "line" : "candles",
     volume: typeof input.volume === "boolean" ? input.volume : d.volume,
     live: typeof input.live === "boolean" ? input.live : d.live,
-    tab: input.tab === "pools" ? "pools" : "trades",
+    tab: input.tab === "pools" || input.tab === "holders" ? input.tab : "trades",
     side: input.side === "buy" || input.side === "sell" ? input.side : "all",
     minUsd: typeof input.minUsd === "number" && input.minUsd >= 0 ? input.minUsd : 0,
     window: POOL_WINDOWS.includes(input.window as PoolWindow) ? (input.window as PoolWindow) : d.window,

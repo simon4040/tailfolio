@@ -9,12 +9,13 @@ import { ArrowDownRight, ArrowUpRight, ArrowRight, Coins, Eye, Landmark, Radar, 
 import { WalletButton } from "@/components/wallet-button";
 import Link from "next/link";
 import { formatAmount, formatClock, formatPct, formatPrice, formatUsd, shortAddress } from "@/lib/format";
-import type { Holding, PortfolioResponse, PreIpoAsset, RadarToken, StockToken } from "@/lib/types"; // RadarToken: watchlist snapshots
+import type { Holding, PortfolioResponse, PreIpoAsset, RadarToken, StockToken, WalletPnl, WalletPnlToken } from "@/lib/types"; // RadarToken: watchlist snapshots
 import { useApi } from "@/lib/use-api";
 import { useWatchlist } from "@/lib/use-watchlist";
 import { ShareDialog } from "@/components/share/share-dialog";
 import { MarketCarousel } from "@/components/home/market-carousel";
 import { HealthCard } from "./health-card";
+import { PnlCard } from "./pnl-card";
 import { PerformanceChart } from "./performance-chart";
 import { usePortfolio } from "./use-portfolio";
 
@@ -31,6 +32,10 @@ export function PortfolioView() {
   // Tokenized stocks are identified by mint. This loads in the background and only adds labels,
   // so the portfolio never waits for it.
   const stocksApi = useApi<{ stocks: StockToken[] }>(address ? "/api/stocks" : null);
+  // Profit and loss is optional: if CoinGecko has none for this wallet (or the plan lacks it), the card simply stays hidden.
+  const pnlApi = useApi<{ pnl: WalletPnl }>(address && data ? `/api/portfolio/pnl?address=${address}` : null);
+  const pnl = pnlApi.data?.pnl ?? null;
+  const pnlByMint = useMemo(() => new Map((pnl?.tokens ?? []).map((t) => [t.mint, t])), [pnl]);
   const preIpoApi = useApi<{ assets: PreIpoAsset[] }>(address ? "/api/preipo" : null);
   const preIpoMints = useMemo(() => new Set((preIpoApi.data?.assets ?? []).flatMap((a) => a.mints)), [preIpoApi.data]);
   // "Real-world assets" = tokenized stocks, ETFs and pre-IPO tokens.
@@ -46,8 +51,9 @@ export function PortfolioView() {
     body = (
       <>
         <Summary data={data} stockMints={stockMints} />
+        {pnl && <PnlCard pnl={pnl} />}
         <HealthCard holdings={data.holdings} totalUsd={data.totalUsd} change24hPct={data.change24hPct} change24hUsd={data.change24hUsd} stockMints={stockMints} />
-        <HoldingsList holdings={data.holdings} total={data.totalUsd} stockMints={stockMints} preIpoMints={preIpoMints} />
+        <HoldingsList holdings={data.holdings} total={data.totalUsd} stockMints={stockMints} preIpoMints={preIpoMints} pnlByMint={pnlByMint} />
       </>
     );
 
@@ -162,7 +168,7 @@ type SortKey = "value" | "change";
 
 type Segment = "all" | "crypto" | "stocks";
 
-function HoldingsList({ holdings, total, stockMints, preIpoMints }: { holdings: Holding[]; total: number; stockMints: Set<string>; preIpoMints: Set<string> }) {
+function HoldingsList({ holdings, total, stockMints, preIpoMints, pnlByMint }: { holdings: Holding[]; total: number; stockMints: Set<string>; preIpoMints: Set<string>; pnlByMint: Map<string, WalletPnlToken> }) {
   const [query, setQuery] = useState("");
   const [segment, setSegment] = useState<Segment>("all");
   const [sort, setSort] = useState<SortKey>("value");
@@ -231,6 +237,7 @@ function HoldingsList({ holdings, total, stockMints, preIpoMints }: { holdings: 
                 <p className="truncate text-xs text-muted tabular-nums">
                   {formatAmount(h.amount)} · {formatPrice(h.priceUsd)}
                 </p>
+                <AvgBuy holding={h} stat={pnlByMint.get(h.mint)} />
               </div>
               <div className="text-right">
                 <p className="font-medium tabular-nums">{formatUsd(h.valueUsd)}</p>
@@ -402,4 +409,15 @@ function toWatchToken(h: Holding): RadarToken {
     createdAt: null,
     poolAddress: null,
   };
+}
+
+/** Average buy price and the gain or loss on it, when CoinGecko has trade history for this token. */
+function AvgBuy({ holding, stat }: { holding: Holding; stat?: WalletPnlToken }) {
+  if (!stat?.avgBuyUsd || stat.avgBuyUsd <= 0 || !(holding.priceUsd > 0)) return null;
+  const pct = (holding.priceUsd / stat.avgBuyUsd - 1) * 100;
+  return (
+    <p className="truncate text-[11px] tabular-nums text-muted">
+      Avg buy {formatPrice(stat.avgBuyUsd)} <span className={pct >= 0 ? "text-emerald-400" : "text-rose-400"}>{formatPct(pct)}</span>
+    </p>
+  );
 }

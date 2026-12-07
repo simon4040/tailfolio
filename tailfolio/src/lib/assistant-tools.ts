@@ -1,6 +1,6 @@
 import "server-only";
 import { ageInHours } from "@/lib/format";
-import { getMarketCoins, getPreIpoAssets, getRadarTokens, getTokenizedStocks, getTokenRiskInput, searchTokens } from "@/lib/coingecko";
+import { getMarketCoins, getPreIpoAssets, getRadarTokens, getTokenizedStocks, getTokenRiskInput, getWalletPnl, searchTokens } from "@/lib/coingecko";
 import { computeRisk } from "@/lib/risk";
 import { getPortfolio } from "@/lib/portfolio";
 import { FEEDS, type RadarToken } from "@/lib/types";
@@ -71,6 +71,12 @@ export const TOOLS = [
       },
       additionalProperties: false,
     },
+  },
+  {
+    name: "get_wallet_pnl",
+    description:
+      "All-time realized and unrealized profit and loss for the user's connected wallet on Solana, plus the best and weakest tokens by realized PnL with buy and sell counts and average buy price. Fails if no wallet is connected or CoinGecko has no trade history for it.",
+    input_schema: { type: "object", properties: {}, additionalProperties: false },
   },
   {
     name: "get_pre_ipo_assets",
@@ -193,6 +199,21 @@ export async function runTool(name: string, input: Record<string, unknown>, ctx:
           market_cap_usd: x.marketCapUsd == null ? null : Math.round(x.marketCapUsd),
           volume_24h_usd: x.volume24hUsd == null ? null : Math.round(x.volume24hUsd),
         })),
+      };
+    }
+
+    case "get_wallet_pnl": {
+      if (!ctx.address) return { error: "No wallet is connected. Ask the user to connect a wallet first." };
+      const pnl = await getWalletPnl(ctx.address);
+      const priced = pnl.tokens.filter((t) => t.realizedUsd != null);
+      const row = (t: (typeof priced)[number]) => ({ symbol: t.symbol, realized_pnl_usd: t.realizedUsd == null ? null : Math.round(t.realizedUsd), buys: t.buys, sells: t.sells, avg_buy_price_usd: t.avgBuyUsd });
+      return {
+        total_realized_pnl_usd: pnl.realizedUsd == null ? null : Math.round(pnl.realizedUsd),
+        total_unrealized_pnl_usd: pnl.unrealizedUsd == null ? null : Math.round(pnl.unrealizedUsd),
+        tokens_traded: pnl.tokenCount,
+        best: [...priced].sort((a, b) => (b.realizedUsd ?? 0) - (a.realizedUsd ?? 0)).slice(0, 5).map(row),
+        weakest: [...priced].sort((a, b) => (a.realizedUsd ?? 0) - (b.realizedUsd ?? 0)).slice(0, 5).map(row),
+        note: "All-time, based on onchain trades CoinGecko can see. Transfers between own wallets can skew it. Not tax advice.",
       };
     }
 

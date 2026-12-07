@@ -13,6 +13,7 @@ const PORTFOLIO_PROMPTS = [
   "How is my portfolio performing today?",
   "Which of my holdings moved the most in the last 24h?",
   "How concentrated is my portfolio?",
+  "How much have I made or lost trading, and on which tokens?",
 ];
 const DISCOVER_PROMPTS = [
   "Show trending long-tail tokens under $5M market cap",
@@ -31,6 +32,7 @@ const TOOL_LABELS: Record<string, string> = {
   get_token_risk: "Risk check",
   get_tokenized_stocks: "Tokenized stocks",
   get_pre_ipo_assets: "Pre-IPO tokens",
+  get_wallet_pnl: "Profit and loss",
 };
 
 /** Tiny renderer for the subset of markdown the assistant is asked to use: paragraphs, "- " bullets, **bold**. */

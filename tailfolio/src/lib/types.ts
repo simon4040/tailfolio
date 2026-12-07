@@ -238,3 +238,46 @@ export interface PreIpoAsset {
   issuers: string[];
   mints: string[];
 }
+
+/** All-time profit and loss for a wallet, from CoinGecko's onchain wallet PnL endpoint. */
+export interface WalletPnlToken {
+  mint: string;
+  symbol: string;
+  name: string;
+  realizedUsd: number | null;
+  /** Null when the token is no longer held */
+  unrealizedUsd: number | null;
+  avgBuyUsd: number | null;
+  avgSellUsd: number | null;
+  buys: number;
+  sells: number;
+  totalBuyUsd: number | null;
+  totalSellUsd: number | null;
+}
+
+export interface WalletPnl {
+  realizedUsd: number | null;
+  unrealizedUsd: number | null;
+  tokenCount: number;
+  tokens: WalletPnlToken[];
+}
+
+/** One of the largest holders of a token. */
+export interface TokenHolder {
+  rank: number;
+  address: string;
+  /** CoinGecko label such as an exchange or "Wallet 1", when known */
+  label: string | null;
+  amount: number | null;
+  /** Share of supply in percent */
+  pct: number | null;
+  valueUsd: number | null;
+  explorerUrl: string | null;
+}
+
+export interface HoldersReport {
+  holders: TokenHolder[];
+  /** Holder count over time, oldest first (unix seconds) */
+  trend: { t: number; count: number }[];
+  updatedAt: string | null;
+}
