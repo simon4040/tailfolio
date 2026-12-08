@@ -14,8 +14,12 @@ import type { RadarToken } from "@/lib/types";
 
 export const TOKEN_GRID = "grid gap-3 sm:grid-cols-2 lg:grid-cols-3";
 
-export function TokenLogo({ src, symbol, size = 44 }: { src: string | null; symbol: string; size?: number }) {
+const SOL_LOGO = "/brand/solana.svg";
+
+export function TokenLogo({ src: given, symbol, size = 44 }: { src: string | null; symbol: string; size?: number }) {
   const [failed, setFailed] = useState(false);
+  // SOL often has no logo in market data, so fall back to the bundled Solana mark instead of a letter.
+  const src = given ?? (symbol.toUpperCase() === "SOL" ? SOL_LOGO : null);
   if (!src || failed) {
     return (
       <span

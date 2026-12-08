@@ -46,7 +46,7 @@ export async function GET(req: NextRequest) {
   if (!volume || !liquidity || volume <= 0 || liquidity <= 0) return Response.json({ error: "Not enough data" }, { status: 404 });
 
   const age = ageLabel(risk.status === "fulfilled" ? risk.value.poolCreatedAt : null);
-  const logo = await inlineLogo(token.logo);
+  const logo = await inlineLogo(token.logo, token.symbol);
 
   const ratio = volume / liquidity;
   const level = heat(ratio);

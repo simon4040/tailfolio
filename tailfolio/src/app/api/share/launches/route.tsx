@@ -42,7 +42,7 @@ export async function GET(req: NextRequest) {
     .slice(0, COUNT);
   if (ranked.length < 5) return Response.json({ error: "Not enough tokens to build the card" }, { status: 404 });
 
-  const logos = await Promise.all(ranked.map((t) => inlineLogo(t.logo)));
+  const logos = await Promise.all(ranked.map((t) => inlineLogo(t.logo, t.symbol)));
   const items = ranked.map((t, i) => ({ symbol: symbolOf(t), logo: logos[i] ?? null, change: t.change24h }));
   const rows: (typeof items)[] = [];
   for (let i = 0; i < items.length; i += 5) rows.push(items.slice(i, i + 5));

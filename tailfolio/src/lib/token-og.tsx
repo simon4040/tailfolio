@@ -15,15 +15,23 @@ const RISK_STYLE: Record<RiskLevel, { label: string; color: string }> = {
 };
 
 /** Fetches a token logo and inlines it; returns null when it is missing, too large or not PNG/JPEG. */
-export async function inlineLogo(url: string | null): Promise<string | null> {
-  if (!url) return null;
+export async function inlineLogo(url: string | null, symbol?: string): Promise<string | null> {
+  const src = url ?? (symbol?.toUpperCase() === "SOL" ? "/brand/solana.svg" : null);
+  if (!src) return null;
   try {
+    if (src.startsWith("/")) {
+      // Bundled asset from /public (for example the Solana mark).
+      const { readFile } = await import("node:fs/promises");
+      const { join } = await import("node:path");
+      const file = await readFile(join(process.cwd(), "public", src));
+      return `data:${src.endsWith(".svg") ? "image/svg+xml" : "image/png"};base64,${file.toString("base64")}`;
+    }
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 3000);
-    const res = await fetch(url, { signal: ctrl.signal });
+    const res = await fetch(src, { signal: ctrl.signal });
     clearTimeout(timer);
     const type = res.headers.get("content-type")?.split(";")[0] ?? "";
-    if (!res.ok || (type !== "image/png" && type !== "image/jpeg")) return null;
+    if (!res.ok || (type !== "image/png" && type !== "image/jpeg" && type !== "image/svg+xml")) return null;
     const buf = Buffer.from(await res.arrayBuffer());
     return buf.length > 400_000 ? null : `data:${type};base64,${buf.toString("base64")}`;
   } catch {
@@ -58,7 +66,7 @@ export async function renderTokenOg(id: string): Promise<ImageResponse> {
   const [riskRes, candlesRes, logo] = await Promise.all([
     mint ? Promise.allSettled([getTokenRiskInput(mint)]).then(([r]) => r) : Promise.resolve(null),
     mint && pool ? Promise.allSettled([getPoolOhlcv(pool, mint, "1h", undefined, 72)]).then(([r]) => r) : Promise.resolve(null),
-    inlineLogo(token.logo),
+    inlineLogo(token.logo, token.symbol),
   ]);
 
   const risk = riskRes && riskRes.status === "fulfilled" ? RISK_STYLE[computeRisk(riskRes.value).level] : null;

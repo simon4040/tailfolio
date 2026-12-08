@@ -8,6 +8,7 @@ const RPC = process.env.SOLANA_RPC_URL ?? "https://api.mainnet-beta.solana.com";
 const TOKEN_PROGRAM = "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA";
 const TOKEN_2022_PROGRAM = "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb";
 const WSOL = "So11111111111111111111111111111111111111112";
+const SOL_LOGO = "/brand/solana.svg";
 
 async function rpc<T>(method: string, params: unknown[]): Promise<T> {
   const res = await fetch(RPC, {
@@ -61,7 +62,7 @@ export async function getPortfolio(address: string): Promise<PortfolioResponse> 
       mint: WSOL,
       symbol: "SOL",
       name: "Solana",
-      logo: null,
+      logo: SOL_LOGO,
       amount: solAmount,
       priceUsd: sol.priceUsd,
       valueUsd: solAmount * sol.priceUsd,
