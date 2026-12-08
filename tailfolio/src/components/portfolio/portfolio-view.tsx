@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useWallet } from "@solana/wallet-adapter-react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Cell, Pie, PieChart, ResponsiveContainer } from "recharts";
-import { ArrowDownRight, ArrowUpRight, ArrowRight, Coins, Eye, Landmark, Radar, RefreshCw, Search, Share2, ShieldCheck, Sparkles, Star, Zap } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, ArrowRight, Coins, Eye, Landmark, Radar, RefreshCw, Search, ShieldCheck, Sparkles, Star, Zap } from "lucide-react";
 import { WalletButton } from "@/components/wallet-button";
 import Link from "next/link";
 import { formatAmount, formatClock, formatPct, formatPrice, formatUsd, shortAddress } from "@/lib/format";
@@ -15,6 +15,7 @@ import { useApi } from "@/lib/use-api";
 import { handleCardClick } from "@/lib/use-card-nav";
 import { useWatchlist } from "@/lib/use-watchlist";
 import { ShareDialog } from "@/components/share/share-dialog";
+import { ShareCardButton } from "@/components/share/share-card-button";
 import { MarketCarousel } from "@/components/home/market-carousel";
 import { HealthCard } from "./health-card";
 import { PnlCard } from "./pnl-card";
@@ -111,9 +112,7 @@ function Summary({ data, stockMints }: { data: PortfolioResponse; stockMints: Se
         <div>
           <div className="flex items-center justify-between">
             <p className="text-sm text-muted">Total balance</p>
-            <button onClick={() => setShareOpen(true)} className="inline-flex h-8 items-center gap-1.5 rounded-full border border-border px-3 text-xs hover:bg-border">
-              <Share2 className="size-3.5" /> Share
-            </button>
+            <ShareCardButton onClick={() => setShareOpen(true)} />
           </div>
           <p className="mt-2 text-5xl font-semibold tracking-tight tabular-nums">{formatUsd(data.totalUsd)}</p>
           <div className="mt-3 flex items-center gap-2 text-sm">

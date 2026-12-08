@@ -116,3 +116,48 @@ body {
   .app-bg::before { animation: none; }
   .trade-new { animation: none; }
 }
+
+/* Premium "share card" call to action: flowing brand gradient, soft glow and a periodic shine. */
+.share-cta {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  color: #0b0b10;
+  font-weight: 600;
+  background: linear-gradient(110deg, #b57bff 0%, #6ea8ff 32%, #14f195 64%, #b57bff 100%);
+  background-size: 220% 100%;
+  animation: share-cta-flow 7s linear infinite;
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.28),
+    0 8px 22px -8px rgb(153 69 255 / 0.65),
+    0 2px 12px -4px rgb(20 241 149 / 0.5);
+  transition: transform 0.15s ease, box-shadow 0.2s ease, filter 0.2s ease;
+}
+.share-cta::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(100deg, transparent 30%, rgb(255 255 255 / 0.55) 50%, transparent 70%);
+  transform: translateX(-130%);
+  animation: share-cta-shine 4.2s ease-in-out infinite;
+  pointer-events: none;
+}
+.share-cta:hover {
+  filter: brightness(1.08) saturate(1.1);
+  transform: translateY(-1px);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.4),
+    0 12px 28px -8px rgb(153 69 255 / 0.8),
+    0 4px 16px -4px rgb(20 241 149 / 0.65);
+}
+.share-cta:active { transform: scale(0.96); }
+.share-cta:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+@keyframes share-cta-flow { to { background-position: 220% 0; } }
+@keyframes share-cta-shine {
+  0%, 55% { transform: translateX(-130%); }
+  100% { transform: translateX(130%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .share-cta, .share-cta::after { animation: none; }
+}

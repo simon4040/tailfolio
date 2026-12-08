@@ -2,8 +2,9 @@
 
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { Activity, Share2 } from "lucide-react";
+import { Activity } from "lucide-react";
 import { ImageShareDialog } from "@/components/share/image-share-dialog";
+import { ShareCardButton } from "@/components/share/share-card-button";
 import { formatCompactUsd } from "@/lib/format";
 
 interface Level {
@@ -42,13 +43,7 @@ export function ActivityCard({ mint, symbol, volumeUsd, liquidityUsd }: { mint: 
           </div>
           <p className="mt-1 text-xs text-muted">24h volume against the money in the pool.</p>
         </div>
-        <button
-          type="button"
-          onClick={() => setOpen(true)}
-          className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl border border-border px-3 text-xs transition hover:bg-border active:scale-95"
-        >
-          <Share2 className="size-3.5" /> Share
-        </button>
+        <ShareCardButton onClick={() => setOpen(true)} />
       </div>
 
       <div className="mt-4 grid gap-4 sm:grid-cols-[1fr_auto] sm:items-center">

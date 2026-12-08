@@ -92,7 +92,7 @@ export function ShareDialog({ open, onClose, data }: { open: boolean; onClose: (
             </label>
 
             <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
-              <button onClick={() => void download()} className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-fg text-sm font-medium text-bg"><Download className="size-4" /> Save</button>
+              <button onClick={() => void download()} className="inline-flex h-10 items-center justify-center gap-2 rounded-xl share-cta text-sm"><Download className="size-4" /> Save</button>
               <button onClick={() => void copy()} className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-border text-sm hover:bg-border">
                 {copied ? <Check className="size-4 text-emerald-400" /> : <Link2 className="size-4" />} {copied ? "Copied" : "Copy link"}
               </button>

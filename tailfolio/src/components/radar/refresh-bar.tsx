@@ -38,7 +38,16 @@ export function RefreshBar({ updatedAt, extra }: { updatedAt: number; extra?: Re
 
   return (
     <div className="flex items-center justify-between gap-3 text-xs text-muted">
-      <span className="tabular-nums">{mounted ? `Updated ${formatClock(updatedAt)} · refreshes every 60s` : "\u00A0"}</span>
+      <span className="tabular-nums">
+        {mounted ? (
+          <>
+            Updated {formatClock(updatedAt)}
+            <span className="hidden sm:inline"> · refreshes every 60s</span>
+          </>
+        ) : (
+          "\u00A0"
+        )}
+      </span>
       <div className="flex items-center gap-1">
         {extra}
         <button

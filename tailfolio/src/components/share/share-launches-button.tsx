@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { ImageIcon } from "lucide-react";
 import { ImageShareDialog } from "@/components/share/image-share-dialog";
+import { ShareCardButton } from "@/components/share/share-card-button";
 
 const COPY = {
   new: { title: "Top new launches", text: "The top new token launches on Solana right now, ranked by 24h volume, on Tailfolio." },
@@ -16,13 +16,7 @@ export function ShareLaunchesButton({ feed }: { feed: "trending" | "new" | "volu
   const copy = COPY[feed];
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs transition hover:bg-border hover:text-fg active:scale-95"
-      >
-        <ImageIcon className="size-3.5" /> Share card
-      </button>
+      <ShareCardButton onClick={() => setOpen(true)} className="mr-1" />
       <ImageShareDialog
         open={open}
         onClose={() => setOpen(false)}

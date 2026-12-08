@@ -125,7 +125,7 @@ export function ImageShareDialog({ open, onClose, title, imagePath, filename, ra
             </div>
 
             <div className="mt-4 grid grid-cols-2 gap-2">
-              <button onClick={() => void download()} disabled={!loaded} className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-fg text-sm font-medium text-bg disabled:opacity-50"><Download className="size-4" /> Save image</button>
+              <button onClick={() => void download()} disabled={!loaded} className="inline-flex h-11 items-center justify-center gap-2 rounded-xl share-cta text-sm disabled:opacity-50"><Download className="size-4" /> Save image</button>
               {canNativeShare ? (
                 <button onClick={() => void share()} disabled={!loaded} className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-border text-sm hover:bg-border disabled:opacity-50"><Share2 className="size-4" /> Share…</button>
               ) : (
