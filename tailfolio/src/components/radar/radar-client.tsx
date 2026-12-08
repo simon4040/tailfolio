@@ -6,6 +6,7 @@ import { ageInHours, formatCompactUsd, formatPct } from "@/lib/format";
 import type { RadarToken } from "@/lib/types";
 import { useWatchlist } from "@/lib/use-watchlist";
 import { RefreshBar } from "@/components/radar/refresh-bar";
+import { ShareLaunchesButton } from "@/components/share/share-launches-button";
 import { TOKEN_GRID, TokenCard } from "@/components/tokens/token-card";
 
 /* ---------- filter presets ---------- */
@@ -82,7 +83,7 @@ const PRESETS: Preset[] = [
   { id: "volume", label: "Big volume", hint: "Over $1M traded in 24 hours", patch: { volume: 3 }, sort: "volume" },
 ];
 
-export function RadarClient({ tokens, updatedAt }: { tokens: RadarToken[]; updatedAt: number }) {
+export function RadarClient({ tokens, updatedAt, feed }: { tokens: RadarToken[]; updatedAt: number; feed: "trending" | "new" | "volume" }) {
   const [f, setF] = useState<Filters>(DEFAULTS);
   const [sort, setSort] = useState<SortKey>("rank");
   const [desc, setDesc] = useState(true);
@@ -135,7 +136,7 @@ export function RadarClient({ tokens, updatedAt }: { tokens: RadarToken[]; updat
 
   return (
     <div className="space-y-5">
-      <RefreshBar updatedAt={updatedAt} />
+      <RefreshBar updatedAt={updatedAt} extra={<ShareLaunchesButton feed={feed} />} />
 
       {/* Stats strip */}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">

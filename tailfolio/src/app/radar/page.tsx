@@ -37,7 +37,7 @@ async function RadarFeed({ feed, market }: { feed: Feed; market: "crypto" | "sto
     if (market === "preipo") return <PreIpoClient assets={await getPreIpoAssets()} updatedAt={Date.now()} />;
     if (market === "stocks") return <StocksClient stocks={await getTokenizedStocks()} updatedAt={Date.now()} />;
     const tokens = await getRadarTokens(feed);
-    return <RadarClient key={feed} tokens={tokens} updatedAt={Date.now()} />;
+    return <RadarClient key={feed} tokens={tokens} updatedAt={Date.now()} feed={feed} />;
   } catch (e) {
     const message = e instanceof CoinGeckoError && e.status === 429 ? "CoinGecko is rate-limiting us. Give it a few seconds." : "We couldn’t reach CoinGecko. Check your API key and try again.";
     return <RadarError message={message} />;

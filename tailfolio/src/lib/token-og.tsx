@@ -15,7 +15,7 @@ const RISK_STYLE: Record<RiskLevel, { label: string; color: string }> = {
 };
 
 /** Fetches a token logo and inlines it; returns null when it is missing, too large or not PNG/JPEG. */
-async function inlineLogo(url: string | null): Promise<string | null> {
+export async function inlineLogo(url: string | null): Promise<string | null> {
   if (!url) return null;
   try {
     const ctrl = new AbortController();

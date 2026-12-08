@@ -8,6 +8,7 @@ import { SetAlertDialog } from "@/components/alerts/set-alert-dialog";
 import { TokenTerminal } from "@/components/terminal/terminal";
 import { BackLink } from "@/components/token/back-link";
 import { RiskCard } from "@/components/token/risk-card";
+import { ActivityCard } from "@/components/token/activity-card";
 import { ChangePill, TokenLogo } from "@/components/tokens/token-card";
 import { TokenPriceChart } from "@/components/token/token-price-chart";
 import { formatCompactNumber, formatCompactOrDash, formatTokenPrice } from "@/lib/format";
@@ -187,6 +188,9 @@ export function TokenDetailView({ token }: { token: TokenDetail }) {
       </section>
 
       {token.mint && <RiskCard mint={token.mint} />}
+      {token.mint && token.volume24hUsd != null && token.liquidityUsd != null && (
+        <ActivityCard mint={token.mint} symbol={token.symbol} volumeUsd={token.volume24hUsd} liquidityUsd={token.liquidityUsd} />
+      )}
 
       {token.mint ? (
         <TokenTerminal mint={token.mint} initialPool={token.poolAddress} onPrice={setLivePrice} fallback={<TokenPriceChart charts={token.charts} />} />

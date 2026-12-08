@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useSyncExternalStore, useTransition } from "react";
+import { useEffect, useRef, useSyncExternalStore, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { RefreshCw } from "lucide-react";
 import { formatClock } from "@/lib/format";
@@ -12,7 +12,7 @@ const noopSubscribe = () => () => {};
  * Shows when the feed was last fetched and refreshes it every 60s while the tab is visible
  * (server data is re-requested, filters and sorting stay as they are).
  */
-export function RefreshBar({ updatedAt }: { updatedAt: number }) {
+export function RefreshBar({ updatedAt, extra }: { updatedAt: number; extra?: ReactNode }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   // Times are formatted in the viewer's timezone, so only render them on the client.
@@ -39,13 +39,16 @@ export function RefreshBar({ updatedAt }: { updatedAt: number }) {
   return (
     <div className="flex items-center justify-between gap-3 text-xs text-muted">
       <span className="tabular-nums">{mounted ? `Updated ${formatClock(updatedAt)} · refreshes every 60s` : "\u00A0"}</span>
-      <button
-        type="button"
-        onClick={() => startTransition(() => router.refresh())}
-        className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2.5 transition hover:bg-border hover:text-fg active:scale-95"
-      >
-        <RefreshCw className={`size-3.5 ${pending ? "animate-spin" : ""}`} /> Refresh
-      </button>
+      <div className="flex items-center gap-1">
+        {extra}
+        <button
+          type="button"
+          onClick={() => startTransition(() => router.refresh())}
+          className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2.5 transition hover:bg-border hover:text-fg active:scale-95"
+        >
+          <RefreshCw className={`size-3.5 ${pending ? "animate-spin" : ""}`} /> Refresh
+        </button>
+      </div>
     </div>
   );
 }
