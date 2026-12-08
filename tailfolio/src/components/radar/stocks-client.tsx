@@ -4,9 +4,11 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { Info, Search, SearchX, X } from "lucide-react";
+import { AlertBellButton } from "@/components/alerts/alert-bell-button";
 import { RefreshBar } from "@/components/radar/refresh-bar";
 import { ChangePill, TOKEN_GRID, TokenLogo, WatchButton } from "@/components/tokens/token-card";
 import { formatCompactOrDash, formatPct, formatTokenPrice } from "@/lib/format";
+import { useCardNav } from "@/lib/use-card-nav";
 import { prefetchTokenTerminal } from "@/lib/terminal-prefetch";
 import type { RadarToken, StockToken } from "@/lib/types";
 import { useWatchlist } from "@/lib/use-watchlist";
@@ -105,13 +107,15 @@ export function StocksClient({ stocks, updatedAt }: { stocks: StockToken[]; upda
 
 function StockCard({ stock, index, watched, onWatch }: { stock: StockToken; index: number; watched: boolean; onWatch: () => void }) {
   const warm = () => prefetchTokenTerminal({ mint: stock.mint, poolAddress: null });
+  const nav = useCardNav(`/token/${stock.id}`, warm);
   return (
     <motion.article
+      {...nav}
       initial={{ opacity: 0, y: 14 }}
       animate={{ opacity: 1, y: 0 }}
       whileHover={{ y: -3 }}
       transition={{ duration: 0.35, delay: Math.min(index, 12) * 0.035, ease: [0.22, 1, 0.36, 1] }}
-      className="group relative overflow-hidden rounded-3xl border border-border bg-surface/80 p-4 backdrop-blur transition-colors hover:border-fg/20"
+      className="group relative cursor-pointer overflow-hidden rounded-3xl border border-border bg-surface/80 p-4 backdrop-blur transition-colors hover:border-fg/20"
     >
       <header className="flex items-center gap-3">
         <TokenLogo src={stock.logo} symbol={stock.symbol} />
@@ -127,7 +131,10 @@ function StockCard({ stock, index, watched, onWatch }: { stock: StockToken; inde
           </Link>
           <p className="truncate text-xs text-muted">{stock.name}</p>
         </div>
-        <WatchButton variant="radar" watched={watched} onClick={onWatch} symbol={stock.symbol} />
+        <div className="flex shrink-0 items-center gap-1.5">
+          <AlertBellButton token={toWatchToken(stock)} />
+          <WatchButton variant="radar" watched={watched} onClick={onWatch} symbol={stock.symbol} />
+        </div>
       </header>
 
       <div className="mt-5 flex items-end justify-between gap-2">

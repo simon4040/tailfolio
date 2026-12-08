@@ -2,6 +2,7 @@
 
 import { useMemo, useState, type FormEvent, type ReactNode } from "react";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import { useWallet } from "@solana/wallet-adapter-react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Cell, Pie, PieChart, ResponsiveContainer } from "recharts";
@@ -11,6 +12,7 @@ import Link from "next/link";
 import { formatAmount, formatClock, formatPct, formatPrice, formatUsd, shortAddress } from "@/lib/format";
 import type { Holding, PortfolioResponse, PreIpoAsset, RadarToken, StockToken, WalletPnl, WalletPnlToken } from "@/lib/types"; // RadarToken: watchlist snapshots
 import { useApi } from "@/lib/use-api";
+import { handleCardClick } from "@/lib/use-card-nav";
 import { useWatchlist } from "@/lib/use-watchlist";
 import { ShareDialog } from "@/components/share/share-dialog";
 import { MarketCarousel } from "@/components/home/market-carousel";
@@ -169,6 +171,7 @@ type SortKey = "value" | "change";
 type Segment = "all" | "crypto" | "stocks";
 
 function HoldingsList({ holdings, total, stockMints, preIpoMints, pnlByMint }: { holdings: Holding[]; total: number; stockMints: Set<string>; preIpoMints: Set<string>; pnlByMint: Map<string, WalletPnlToken> }) {
+  const router = useRouter();
   const [query, setQuery] = useState("");
   const [segment, setSegment] = useState<Segment>("all");
   const [sort, setSort] = useState<SortKey>("value");
@@ -227,7 +230,7 @@ function HoldingsList({ holdings, total, stockMints, preIpoMints, pnlByMint }: {
       <ul className="divide-y divide-border">
         <AnimatePresence initial={false}>
           {rows.map((h) => (
-            <motion.li key={h.mint} layout initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="flex items-center gap-3 px-4 py-3.5">
+            <motion.li key={h.mint} layout initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={(e) => handleCardClick(e, router, `/token/${h.mint}`)} onPointerEnter={() => router.prefetch(`/token/${h.mint}`)} className="flex cursor-pointer items-center gap-3 px-4 py-3.5 transition-colors hover:bg-border/30">
               <TokenIcon holding={h} />
               <div className="min-w-0 flex-1">
                 <p className="flex items-center gap-2 font-medium">

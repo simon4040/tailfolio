@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { Bot, Radar, Search, Star, Wallet } from "lucide-react";
 import { motion } from "framer-motion";
 import { Logo } from "@/components/brand/logo";
+import { NotificationBell } from "@/components/alerts/notification-bell";
 import { OPEN_SEARCH_EVENT } from "@/components/search/search-palette";
 import { WalletButton } from "./wallet-button";
 
@@ -46,12 +47,13 @@ export function TopNav() {
             type="button"
             onClick={() => window.dispatchEvent(new Event(OPEN_SEARCH_EVENT))}
             aria-label="Search tokens"
-            className="inline-flex h-10 items-center gap-2 rounded-xl border border-border bg-surface/60 px-3 text-sm text-muted transition hover:text-fg active:scale-95"
+            className="inline-flex h-10 min-w-10 items-center justify-center gap-2 rounded-xl border border-border bg-surface/60 px-3 text-sm text-muted transition hover:text-fg active:scale-95"
           >
             <Search className="size-4" />
             <span className="hidden lg:inline">Search tokens</span>
             <kbd className="hidden rounded border border-border px-1.5 text-[11px] lg:inline">Ctrl K</kbd>
           </button>
+          <NotificationBell />
           <WalletButton />
         </div>
       </div>

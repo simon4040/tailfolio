@@ -27,12 +27,22 @@ export function removeAlert(id: string) {
   store.write(store.read().filter((a) => a.id !== id));
 }
 
-export function markAlertTriggered(id: string, price: number) {
-  store.write(store.read().map((a) => (a.id === id ? { ...a, triggeredAt: Date.now(), triggeredPrice: price } : a)));
+export function markAlertTriggered(id: string, value: number) {
+  store.write(store.read().map((a) => (a.id === id ? { ...a, triggeredAt: Date.now(), triggeredPrice: value } : a)));
+}
+
+export function markAlertRead(id: string) {
+  store.write(store.read().map((a) => (a.id === id && a.triggeredAt && !a.readAt ? { ...a, readAt: Date.now() } : a)));
+}
+
+export function markAllAlertsRead() {
+  const now = Date.now();
+  store.write(store.read().map((a) => (a.triggeredAt && !a.readAt ? { ...a, readAt: now } : a)));
 }
 
 export function useAlerts() {
   const alerts = useSyncExternalStore(store.subscribe, store.read, store.getServerSnapshot);
   const activeCount = useCallback((mint: string) => alerts.filter((a) => a.mint === mint && !a.triggeredAt).length, [alerts]);
-  return { alerts, activeCount };
+  const unreadCount = alerts.filter((a) => a.triggeredAt && !a.readAt).length;
+  return { alerts, activeCount, unreadCount };
 }

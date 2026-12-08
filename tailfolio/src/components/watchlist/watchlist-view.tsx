@@ -6,9 +6,7 @@ import { motion } from "framer-motion";
 import { ArrowRight, GitCompareArrows, Radar, RefreshCw, Star, Wallet } from "lucide-react";
 import { consumeWatchHighlight, useWatchlist } from "@/lib/use-watchlist";
 import type { RadarToken } from "@/lib/types";
-import { useAlerts } from "@/lib/use-alerts";
 import { AlertsPanel } from "@/components/alerts/alerts-panel";
-import { SetAlertDialog } from "@/components/alerts/set-alert-dialog";
 import { TOKEN_GRID, TokenCard, TokenCardSkeleton } from "@/components/tokens/token-card";
 
 const REFRESH_MS = 30_000;
@@ -17,8 +15,6 @@ export function WatchlistView() {
   const { items, ready, remove } = useWatchlist();
   const [live, setLive] = useState<Map<string, RadarToken>>(new Map());
   const [error, setError] = useState<string | null>(null);
-  const [alertToken, setAlertToken] = useState<RadarToken | null>(null);
-  const { activeCount } = useAlerts();
   const [highlight, setHighlight] = useState<string | null>(null);
 
   // Softly highlight the token that was just added (set by the Watch button, shown once).
@@ -112,13 +108,12 @@ export function WatchlistView() {
       ) : (
         <div className={TOKEN_GRID}>
           {tokens.map((t, i) => (
-            <TokenCard key={t.mint} token={t} index={i} variant="watchlist" highlight={highlight === t.mint} onAction={(tok) => remove(tok.mint)} onAlert={setAlertToken} alertCount={activeCount(t.mint)} />
+            <TokenCard key={t.mint} token={t} index={i} variant="watchlist" highlight={highlight === t.mint} onAction={(tok) => remove(tok.mint)} />
           ))}
         </div>
       )}
 
       {ready && <AlertsPanel />}
-      <SetAlertDialog token={alertToken} onClose={() => setAlertToken(null)} />
     </div>
   );
 }

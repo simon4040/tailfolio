@@ -7,6 +7,8 @@ import { motion } from "framer-motion";
 import { AlertTriangle, ArrowDownRight, ArrowUpRight, Bell, ExternalLink, Star, X } from "lucide-react";
 import { formatAge, formatCompactOrDash, formatTokenPrice } from "@/lib/format";
 import { quickFlags } from "@/lib/risk";
+import { AlertBellButton } from "@/components/alerts/alert-bell-button";
+import { useCardNav } from "@/lib/use-card-nav";
 import { prefetchTokenTerminal } from "@/lib/terminal-prefetch";
 import type { RadarToken } from "@/lib/types";
 
@@ -46,20 +48,17 @@ interface TokenCardProps {
   variant?: "radar" | "watchlist";
   /** Position in the list, used to stagger the entrance animation */
   index?: number;
-  /** When provided, shows a bell button that opens the price-alert flow */
-  onAlert?: (token: RadarToken) => void;
-  /** Active alerts on this token (highlights the bell) */
-  alertCount?: number;
   /** Softly highlights the card (e.g. a token that was just added) */
   highlight?: boolean;
 }
 
-export function TokenCard({ token, onAction, watched = false, variant = "radar", index = 0, onAlert, alertCount = 0, highlight = false }: TokenCardProps) {
+export function TokenCard({ token, onAction, watched = false, variant = "radar", index = 0, highlight = false }: TokenCardProps) {
   const ref = useRef<HTMLElement>(null);
   useEffect(() => {
     if (highlight) ref.current?.scrollIntoView({ behavior: "smooth", block: "center" });
   }, [highlight]);
   const warm = () => prefetchTokenTerminal(token);
+  const nav = useCardNav(`/token/${token.mint}`, warm);
   const flags = quickFlags(token);
   const change = token.change24h;
   const up = (change ?? 0) >= 0;
@@ -71,11 +70,12 @@ export function TokenCard({ token, onAction, watched = false, variant = "radar",
   return (
     <motion.article
       ref={ref}
+      {...nav}
       initial={{ opacity: 0, y: 14 }}
       animate={{ opacity: 1, y: 0 }}
       whileHover={{ y: -3 }}
       transition={{ duration: 0.35, delay: Math.min(index, 12) * 0.035, ease: [0.22, 1, 0.36, 1] }}
-      className={`group relative overflow-hidden rounded-3xl border bg-surface/80 p-4 backdrop-blur transition-[colors,box-shadow] duration-500 hover:border-fg/20 ${
+      className={`group relative cursor-pointer overflow-hidden rounded-3xl border bg-surface/80 p-4 backdrop-blur transition-[colors,box-shadow] duration-500 hover:border-fg/20 ${
         highlight ? "border-amber-300/50 shadow-[0_0_0_4px_rgba(252,211,77,0.12)]" : "border-border"
       }`}
     >
@@ -104,16 +104,7 @@ export function TokenCard({ token, onAction, watched = false, variant = "radar",
           </Link>
         </div>
         <div className="flex shrink-0 items-center gap-1.5">
-          {onAlert && (
-            <button
-              type="button"
-              onClick={() => onAlert(token)}
-              aria-label={`Set price alert for ${token.symbol}`}
-              className={`relative grid size-8 place-items-center rounded-full border transition-colors ${alertCount > 0 ? "border-amber-300/30 bg-amber-300/10 text-amber-300" : "border-border text-muted hover:bg-border hover:text-fg"}`}
-            >
-              <Bell className={`size-3.5 ${alertCount > 0 ? "fill-current" : ""}`} />
-            </button>
-          )}
+          <AlertBellButton token={token} />
           <WatchButton variant={variant} watched={watched} onClick={() => onAction(token)} symbol={token.symbol} />
         </div>
       </header>

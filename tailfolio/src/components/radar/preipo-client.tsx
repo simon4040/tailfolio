@@ -8,6 +8,7 @@ import { RefreshBar } from "@/components/radar/refresh-bar";
 import { ChangePill, TOKEN_GRID, TokenLogo } from "@/components/tokens/token-card";
 import { formatCompactOrDash, formatPct, formatTokenPrice } from "@/lib/format";
 import type { PreIpoAsset } from "@/lib/types";
+import { useCardNav } from "@/lib/use-card-nav";
 
 type SortKey = "mcap" | "change" | "volume";
 const SORTS: { key: SortKey; label: string }[] = [
@@ -88,13 +89,15 @@ export function PreIpoClient({ assets, updatedAt }: { assets: PreIpoAsset[]; upd
 
 function AssetCard({ asset, index }: { asset: PreIpoAsset; index: number }) {
   const href = `/asset/${asset.id}`;
+  const nav = useCardNav(href);
   return (
     <motion.article
+      {...nav}
       initial={{ opacity: 0, y: 14 }}
       animate={{ opacity: 1, y: 0 }}
       whileHover={{ y: -3 }}
       transition={{ duration: 0.35, delay: Math.min(index, 12) * 0.035, ease: [0.22, 1, 0.36, 1] }}
-      className="group relative flex flex-col overflow-hidden rounded-3xl border border-border bg-surface/80 p-4 backdrop-blur transition-colors hover:border-fg/20"
+      className="group relative flex cursor-pointer flex-col overflow-hidden rounded-3xl border border-border bg-surface/80 p-4 backdrop-blur transition-colors hover:border-fg/20"
     >
       <header className="flex items-center gap-3">
         <TokenLogo src={asset.logo} symbol={asset.name} />

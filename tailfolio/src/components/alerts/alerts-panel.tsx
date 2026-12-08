@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { BellRing, Check, Trash2 } from "lucide-react";
-import { formatTokenPrice } from "@/lib/format";
+import { formatCompactUsd, formatTokenPrice } from "@/lib/format";
+import { alertRule } from "@/lib/alert-text";
 import { removeAlert, useAlerts } from "@/lib/use-alerts";
 import { TokenLogo } from "@/components/tokens/token-card";
 
@@ -31,10 +32,10 @@ export function AlertsPanel() {
           <li key={a.id} className="flex items-center gap-3 px-4 py-3">
             <TokenLogo src={a.logo} symbol={a.symbol} size={32} />
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium">{a.symbol} <span className="font-normal text-muted">{a.condition} {formatTokenPrice(a.target)}</span></p>
+              <p className="truncate text-sm font-medium">{a.symbol} <span className="font-normal text-muted">{alertRule(a)}</span></p>
               <p className="text-xs text-muted">
                 {a.triggeredAt ? (
-                  <span className="inline-flex items-center gap-1 text-emerald-400"><Check className="size-3" /> Triggered at {formatTokenPrice(a.triggeredPrice ?? a.target)}</span>
+                  <span className="inline-flex items-center gap-1 text-emerald-400"><Check className="size-3" /> Triggered at {a.condition === "liquidity_below" ? formatCompactUsd(a.triggeredPrice ?? a.target) : formatTokenPrice(a.triggeredPrice ?? a.target)}</span>
                 ) : (
                   "Watching · checked every minute while Tailfolio is open"
                 )}

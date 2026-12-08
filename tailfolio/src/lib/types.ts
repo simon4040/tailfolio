@@ -64,11 +64,16 @@ export interface PriceAlert {
   symbol: string;
   name: string;
   logo: string | null;
-  condition: "above" | "below";
+  /** "above" and "below" compare the price; "liquidity_below" compares pool liquidity in USD */
+  condition: "above" | "below" | "liquidity_below";
+  /** Price in USD, or liquidity in USD for "liquidity_below" */
   target: number;
   createdAt: number;
   triggeredAt?: number;
+  /** The price (or liquidity) seen when the alert fired */
   triggeredPrice?: number;
+  /** Set once the person has seen the notification */
+  readAt?: number;
 }
 
 /** Full detail for the in-app token page. Works for a CoinGecko coin id or a Solana mint. */

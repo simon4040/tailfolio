@@ -71,7 +71,7 @@ export function Logo({ size = 32, className = "" }: { size?: number; className?:
   return (
     <span className={`inline-flex items-center gap-2.5 ${className}`}>
       <LogoMark size={size} id="tf-nav" />
-      <Wordmark className="text-[19px] leading-none" />
+      <Wordmark className="hidden text-[19px] leading-none min-[400px]:inline" />
     </span>
   );
 }
