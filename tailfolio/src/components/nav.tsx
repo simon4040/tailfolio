@@ -2,19 +2,23 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bot, Radar, Search, Star, Wallet } from "lucide-react";
+import { Bot, GitCompareArrows, Radar, Search, Star, Wallet } from "lucide-react";
 import { motion } from "framer-motion";
 import { Logo } from "@/components/brand/logo";
 import { NotificationBell } from "@/components/alerts/notification-bell";
 import { OPEN_SEARCH_EVENT } from "@/components/search/search-palette";
 import { WalletButton } from "./wallet-button";
 
-const TABS = [
+const CORE_TABS = [
   { href: "/", label: "Portfolio", icon: Wallet },
   { href: "/radar", label: "Radar", icon: Radar },
   { href: "/watchlist", label: "Watchlist", icon: Star },
-  { href: "/assistant", label: "AI", icon: Bot },
+  { href: "/compare", label: "Compare", icon: GitCompareArrows },
 ] as const;
+
+// Desktop keeps a text link to the assistant; on phones it is the floating button, so the bottom bar uses Compare instead.
+const TABS = [...CORE_TABS, { href: "/assistant", label: "AI", icon: Bot }] as const;
+const BOTTOM_TABS = CORE_TABS;
 
 const isActive = (path: string, href: string) => (href === "/" ? path === "/" : path.startsWith(href));
 
@@ -66,7 +70,7 @@ export function BottomTabs() {
   return (
     <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-bg/80 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden">
       <ul className="mx-auto grid max-w-md grid-cols-4">
-        {TABS.map(({ href, label, icon: Icon }) => {
+        {BOTTOM_TABS.map(({ href, label, icon: Icon }) => {
           const active = isActive(path, href);
           return (
             <li key={href}>
