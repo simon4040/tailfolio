@@ -10,6 +10,8 @@ import type { Candle, RadarToken } from "@/lib/types";
 import { useApi, useApiMany } from "@/lib/use-api";
 import { openTokenPicker, type PickedToken } from "@/components/search/search-palette";
 import { TokenLogo } from "@/components/tokens/token-card";
+import { ImageShareDialog } from "@/components/share/image-share-dialog";
+import { ShareCardButton } from "@/components/share/share-card-button";
 import { CompareChart, type CompareRange, type CompareSeries } from "./compare-chart";
 
 const MAX_TOKENS = 4;
@@ -36,6 +38,7 @@ export function CompareView({ initialMints }: { initialMints: string[] }) {
   const [mints, setMints] = useState(initialMints);
   const [picked, setPicked] = useState<Record<string, PickedToken>>({});
   const [range, setRange] = useState<CompareRange>("7d");
+  const [shareOpen, setShareOpen] = useState(false);
   const cfg = RANGES.find((r) => r.key === range) ?? RANGES[1]!;
 
   const change = (next: string[]) => {
@@ -121,13 +124,24 @@ export function CompareView({ initialMints }: { initialMints: string[] }) {
           </h1>
           <p className="mt-1.5 text-muted">See how up to four tokens performed side by side over the same period.</p>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {mints.length > 0 && <ShareCardButton onClick={() => setShareOpen(true)} size="md" />}
           <button onClick={copyLink} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-border px-4 text-sm font-medium transition hover:bg-border active:scale-95">
             <Link2 className="size-4" />
             Copy link
           </button>
         </div>
       </header>
+      <ImageShareDialog
+        open={shareOpen}
+        onClose={() => setShareOpen(false)}
+        title="Share this comparison"
+        imagePath={`/api/share/compare?tokens=${mints.join(",")}&range=${range}`}
+        filename="tailfolio-comparison.png"
+        ratio={1200 / 630}
+        text={`${columns.map((c) => c.symbol).join(" vs ")}: ${range.toUpperCase()} price performance compared on Tailfolio. Powered by CoinGecko API.`}
+        linkPath={`/compare?tokens=${mints.join(",")}`}
+      />
 
       {/* Selected tokens */}
       <div className="flex flex-wrap items-center gap-2">
