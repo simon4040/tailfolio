@@ -238,3 +238,26 @@ export interface RadarResponse {
 export function liveSource(r?: HyperCoreResponse): SourceRead | undefined {
   return r?.sources.find((s) => s.source.role === "primary" && s.status === "live") ?? r?.sources.find((s) => s.source.role === "reference" && s.status === "live");
 }
+
+// ----- alerts, history and share (EVM side) -----
+
+export interface TokenQuote {
+  address: string;
+  priceUsd: number | null;
+  liquidityUsd: number | null;
+}
+
+export interface QuotesResponse {
+  generatedAt: number;
+  network: RadarNetwork;
+  quotes: TokenQuote[];
+}
+
+export interface HistoryResponse {
+  generatedAt: number;
+  days: number;
+  points: { t: number; v: number }[];
+  /** Share of the portfolio's current value that has price history (0 to 1). */
+  coverage: number;
+  tokensUsed: string[];
+}

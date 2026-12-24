@@ -6,6 +6,7 @@ import type { EvmToken, RadarFeed, RadarNetwork, RadarResponse } from "@/lib/ely
 import { ageInHours, formatAge, formatCompactUsd, formatPct, formatTokenPrice } from "@/lib/format";
 import { quickFlags } from "@/lib/risk";
 import { useApi } from "@/lib/use-api";
+import { AlertBell } from "./alert-bell";
 import { SourceBadge } from "./source-badge";
 
 interface Range {
@@ -103,14 +104,17 @@ function TokenRow({ t, network }: { t: EvmToken; network: RadarNetwork }) {
             <span key={f} className="rounded-full border border-amber-300/30 bg-amber-300/10 px-2 py-0.5 text-[10px] font-medium text-amber-200">{f}</span>
           ))}
         </div>
-        <a
-          href={`https://www.geckoterminal.com/${network}/pools/${t.poolAddress}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex min-h-9 items-center gap-1 rounded-lg px-2 text-xs text-muted transition hover:bg-border hover:text-fg"
-        >
-          Pool <ExternalLink className="size-3" />
-        </a>
+        <div className="flex items-center gap-1">
+          <a
+            href={`https://www.geckoterminal.com/${network}/pools/${t.poolAddress}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-10 items-center gap-1 rounded-lg px-2 text-xs text-muted transition hover:bg-border hover:text-fg"
+          >
+            Pool <ExternalLink className="size-3" />
+          </a>
+          <AlertBell token={{ network, address: t.address, symbol: t.symbol, name: t.name, logo: t.logo, priceUsd: t.priceUsd, liquidityUsd: t.liquidityUsd }} />
+        </div>
       </div>
     </li>
   );

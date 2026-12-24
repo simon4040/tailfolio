@@ -10,6 +10,12 @@ The EVM side of Tailfolio, built for the Elysium Precompiles Hackathon and the C
 | Radar | Low-cap and newly listed tokens on Elysium and HyperEVM with market cap, liquidity, volume and age filters, a trending long-tail view and quick risk flags | CoinGecko on-chain pools |
 | HyperCore | Mark, oracle, best bid and offer and block height for HYPE, BTC, ETH and SOL, with the gap to CoinGecko in basis points | Precompiles and CoinGecko |
 
+Also on the Elysium side:
+
+- **Performance chart** (Portfolio tab): estimated value of today's holdings over 24H, 7D or 30D, priced with CoinGecko history. It says how much of the value it covers.
+- **Price alerts:** a bell on every Radar token and portfolio row. Alert on price above or below a level, on liquidity falling below a level, or on a 5%, 10% or 25% move either way. A notification bell lists fired and waiting alerts, and device notifications work if allowed. Alerts are checked every minute while the Elysium page is open and are stored in the browser.
+- **Share card:** a 1200x630 image of the Elysium portfolio with allocation and 24h change. The balance is hidden unless you switch it on.
+
 The app only reads. It never asks a wallet to sign and no contract is deployed.
 
 ## Networks
@@ -60,6 +66,8 @@ Prices are integers scaled by `10^(6 - szDecimals)`. Perp indices differ between
 | `GET /onchain/networks/{elysium\|hyperevm}/trending_pools` | Radar, Trending | Trending long-tail tokens |
 | `GET /onchain/networks/{elysium\|hyperevm}/new_pools` | Radar, New pools | Newly listed tokens and pool age |
 | `GET /onchain/networks/{elysium\|hyperevm}/pools` (sorted by 24h volume) | Radar, Top volume | Where real trading is happening |
+| `GET /onchain/networks/{elysium\|hyperevm}/tokens/multi/{addresses}` | Alert checks | Current price and pool liquidity for tokens with alerts |
+| `GET /coins/{id}/market_chart` | Performance chart | Historical prices for holdings that have a CoinGecko coin id |
 
 Radar filters (market cap, liquidity, volume, age) and the quick risk flags (thin liquidity, new pool, hype volume) run on that data. Elysium's network id is `elysium` in CoinGecko's on-chain network list; the Radar offers HyperEVM next to it because Elysium has few indexed pools while it is new.
 
@@ -95,5 +103,6 @@ The first returns the HyperCore block height (EL1Read is live on testnet). The s
 
 - The native EL1Read interface is unpublished, so Tailfolio relies on the L1Read-compatible layout. If Kinetiq publishes different signatures, only `src/lib/elysium/hypercore.ts` changes.
 - Order book depth beyond the best bid and offer is not read yet.
-- Price alerts, shareable portfolio cards and a performance chart exist in the Solana app and are not on the Elysium side yet.
+- The performance chart is an estimate (today's balances with past prices) and covers only holdings that have a CoinGecko coin id.
+- Alerts are checked only while the Elysium page is open. Background push would need a server and scheduler.
 - Mainnet is read-only in this app. Anything that moves funds would be a separate, audited step.

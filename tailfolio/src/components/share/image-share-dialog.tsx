@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { Check, Download, Link2, Share2, X } from "lucide-react";
@@ -19,9 +19,11 @@ interface Props {
   text: string;
   /** Page the post should link to (relative or absolute). Defaults to the current page. */
   linkPath?: string;
+  /** Optional controls shown under the preview (for example a privacy toggle). */
+  children?: ReactNode;
 }
 
-export function ImageShareDialog({ open, onClose, title, imagePath, filename, ratio, text, linkPath }: Props) {
+export function ImageShareDialog({ open, onClose, title, imagePath, filename, ratio, text, linkPath, children }: Props) {
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -123,6 +125,8 @@ export function ImageShareDialog({ open, onClose, title, imagePath, filename, ra
                 <img key={imagePath} src={imagePath} alt={title} onLoad={() => setLoaded(true)} onError={() => setFailed(true)} className={`size-full object-contain transition-opacity ${loaded ? "opacity-100" : "opacity-0"}`} />
               )}
             </div>
+
+            {children}
 
             <div className="mt-4 grid grid-cols-2 gap-2">
               <button onClick={() => void download()} disabled={!loaded} className="inline-flex h-11 items-center justify-center gap-2 rounded-xl share-cta text-sm disabled:opacity-50"><Download className="size-4" /> Save image</button>

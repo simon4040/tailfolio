@@ -15,12 +15,16 @@ import {
 } from "@/lib/elysium/chains";
 import { formatPct, formatTokenPrice, formatUsd } from "@/lib/format";
 import { useApi } from "@/lib/use-api";
+import { ImageShareDialog } from "@/components/share/image-share-dialog";
+import { ShareCardButton } from "@/components/share/share-card-button";
+import { AlertBell } from "./alert-bell";
 import { SourceBadge } from "./source-badge";
 
 const rpc = createPublicClient({ transport: http(ELYSIUM_MAINNET.rpc) });
 const num = new Intl.NumberFormat("en-US", { maximumFractionDigits: 4 });
 
 function Row({ h }: { h: WalletHolding }) {
+  const canAlert = h.tokenType !== "native" && h.priceUsd != null;
   return (
     <li className="flex items-center justify-between gap-3 px-4 py-3.5">
       <div className="flex min-w-0 items-center gap-3">
@@ -32,9 +36,14 @@ function Row({ h }: { h: WalletHolding }) {
           </p>
         </div>
       </div>
-      <div className="text-right">
-        <p className="font-medium tabular-nums">{h.valueUsd != null ? formatUsd(h.valueUsd) : "N/A"}</p>
-        {h.change24h != null && <p className={`text-xs tabular-nums ${h.change24h >= 0 ? "text-emerald-400" : "text-rose-400"}`}>{formatPct(h.change24h)}</p>}
+      <div className="flex items-center gap-2">
+        <div className="text-right">
+          <p className="font-medium tabular-nums">{h.valueUsd != null ? formatUsd(h.valueUsd) : "N/A"}</p>
+          {h.change24h != null && <p className={`text-xs tabular-nums ${h.change24h >= 0 ? "text-emerald-400" : "text-rose-400"}`}>{formatPct(h.change24h)}</p>}
+        </div>
+        {canAlert && (
+          <AlertBell token={{ network: "elysium", address: h.address, symbol: h.symbol, name: h.name, logo: null, priceUsd: h.priceUsd, liquidityUsd: h.liquidityUsd }} />
+        )}
       </div>
     </li>
   );
@@ -83,6 +92,19 @@ export function PortfolioCard({ address, prices, hypercore }: { address: `0x${st
   const up = (deltaPct ?? 0) >= 0;
   const loading = !balances.data && !balances.error && rpcHype == null;
 
+  const [shareOpen, setShareOpen] = useState(false);
+  const [showBalance, setShowBalance] = useState(false); // private by default
+  const sharePath = useMemo(() => {
+    const p = new URLSearchParams();
+    if (showBalance) p.set("v", String(Math.round(total)));
+    if (deltaPct != null) p.set("c", deltaPct.toFixed(2));
+    const base = priced.reduce((sum, h) => sum + (h.valueUsd ?? 0), 0);
+    p.set("h", priced.slice(0, 5).map((h) => `${h.symbol.replace(/[^A-Za-z0-9]/g, "").slice(0, 8)}:${base > 0 ? (((h.valueUsd ?? 0) / base) * 100).toFixed(1) : "0"}`).join(","));
+    p.set("a", `${address.slice(0, 6)}…${address.slice(-4)}`);
+    return `/api/share/elysium-portfolio?${p.toString()}`;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showBalance, total, deltaPct, address, balances.data, rpcHype]);
+
   const live = liveSource(hypercore);
   const marks = new Map(live?.perps.map((p) => [p.coin as string, p.mark]) ?? []);
   const positions = (account.data?.positions ?? []).map((p) => {
@@ -107,7 +129,10 @@ export function PortfolioCard({ address, prices, hypercore }: { address: `0x${st
             </p>
           )}
         </div>
-        <SourceBadge kind="coingecko" />
+        <div className="flex flex-col items-end gap-2">
+          <SourceBadge kind="coingecko" />
+          {priced.length > 0 && <ShareCardButton onClick={() => setShareOpen(true)} />}
+        </div>
       </div>
       <p className="mt-3 text-xs text-muted">
         Elysium holdings are valued by CoinGecko. HYPE on Elysium is bridged 1:1 from HyperEVM and priced like HYPE.
@@ -178,6 +203,24 @@ export function PortfolioCard({ address, prices, hypercore }: { address: `0x${st
           </>
         )}
       </div>
+      <ImageShareDialog
+        open={shareOpen}
+        onClose={() => setShareOpen(false)}
+        title="Share your Elysium portfolio"
+        imagePath={sharePath}
+        filename="tailfolio-elysium-portfolio.png"
+        ratio={1200 / 630}
+        text={`My Elysium portfolio${deltaPct != null ? ` (${deltaPct >= 0 ? "+" : ""}${deltaPct.toFixed(2)}% today)` : ""} on Tailfolio. Powered by CoinGecko API.`}
+        linkPath="/elysium"
+      >
+        <label className="mt-4 flex cursor-pointer items-center justify-between gap-3 rounded-2xl border border-border px-4 py-3 text-sm">
+          <span>
+            Show total balance
+            <span className="block text-xs text-muted">Off by default. Only % change and allocation are shown.</span>
+          </span>
+          <input type="checkbox" checked={showBalance} onChange={(e) => setShowBalance(e.target.checked)} className="size-4 accent-[#14f195]" />
+        </label>
+      </ImageShareDialog>
     </section>
   );
 }
