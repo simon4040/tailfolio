@@ -8,6 +8,7 @@ import { useEvmWallet } from "@/lib/elysium/use-evm-wallet";
 import { useApi } from "@/lib/use-api";
 import { AlertsWatcherMount } from "./alerts-watcher-mount";
 import { ElysiumRadar } from "./elysium-radar";
+import { ChainSwitch } from "@/components/chain-switch";
 import { NotificationCenter } from "./notification-center";
 import { PerformanceChart } from "./performance-chart";
 import { HyperCorePanel } from "./hypercore-panel";
@@ -51,10 +52,7 @@ export function ElysiumApp() {
       <AlertsWatcherMount />
       <header>
         <div className="flex items-center justify-between gap-3">
-          <div className="inline-flex rounded-full border border-border bg-surface/70 p-1 text-sm" role="tablist" aria-label="Network">
-            <Link href="/" className="rounded-full px-4 py-2 text-muted transition hover:text-fg">Solana</Link>
-            <span role="tab" aria-selected className="rounded-full bg-fg px-4 py-2 font-medium text-bg">Elysium</span>
-          </div>
+          <ChainSwitch />
           <NotificationCenter />
         </div>
         <h1 className="mt-4 text-3xl font-semibold tracking-tight sm:text-4xl">Tailfolio on Elysium</h1>

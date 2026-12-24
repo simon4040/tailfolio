@@ -1,3 +1,4 @@
+import { ChainSwitchBar } from "@/components/chain-switch";
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import { Inter, Space_Grotesk } from "next/font/google";
@@ -42,7 +43,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <div className="relative min-h-dvh">
             <div className="app-bg" aria-hidden />
             <TopNav />
-            <main className="mx-auto max-w-5xl px-4 pb-8 pt-6 md:pb-12 md:pt-10">{children}</main>
+            <main className="mx-auto max-w-5xl px-4 pb-8 pt-6 md:pb-12 md:pt-10"><ChainSwitchBar />{children}</main>
             <footer className="mx-auto max-w-5xl space-y-3 border-t border-border px-4 pb-[calc(6.5rem+env(safe-area-inset-bottom))] pt-5 md:pb-8">
               <DataCredit />
               <p className="text-xs leading-relaxed text-muted">
