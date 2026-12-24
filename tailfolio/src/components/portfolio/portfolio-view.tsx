@@ -284,7 +284,10 @@ function TokenIcon({ holding }: { holding: Holding }) {
   );
 }
 
+const EVM_ADDRESS_RE = /^0x[0-9a-fA-F]{40}$/;
+
 function ConnectHero({ onPreview }: { onPreview: (address: string) => void }) {
+  const router = useRouter();
   const [value, setValue] = useState("");
   const [invalid, setInvalid] = useState(false);
 
@@ -292,6 +295,8 @@ function ConnectHero({ onPreview }: { onPreview: (address: string) => void }) {
     e.preventDefault();
     const v = value.trim();
     if (ADDRESS_RE.test(v)) onPreview(v);
+    // A 0x address is an EVM wallet, so it opens in the Elysium portfolio instead.
+    else if (EVM_ADDRESS_RE.test(v)) router.push(`/elysium?preview=${v}#portfolio`);
     else setInvalid(true);
   };
 
@@ -317,6 +322,12 @@ function ConnectHero({ onPreview }: { onPreview: (address: string) => void }) {
           <Radar className="size-4" /> Explore the Radar
         </Link>
       </div>
+      <p className="mt-4 text-sm text-muted">
+        Using an EVM wallet on Hyperliquid or Elysium?{" "}
+        <Link href="/elysium" className="inline-flex items-center gap-1 font-medium text-fg underline underline-offset-4 transition hover:text-accent">
+          Open Tailfolio on Elysium <ArrowRight className="size-3.5" />
+        </Link>
+      </p>
 
       <div className="mt-10 w-full max-w-md">
         <p className="mb-3 text-xs font-medium uppercase tracking-[0.18em] text-muted">Explore the markets</p>
@@ -324,7 +335,7 @@ function ConnectHero({ onPreview }: { onPreview: (address: string) => void }) {
       </div>
 
       <form onSubmit={submit} className="mt-6 w-full max-w-md">
-        <p className="mb-2 text-xs text-muted">No wallet handy? Preview any address.</p>
+        <p className="mb-2 text-xs text-muted">No wallet handy? Preview any Solana or Elysium address.</p>
         <div className={`flex h-12 items-center gap-2 rounded-xl border bg-surface/60 pl-4 pr-1.5 transition-colors focus-within:border-fg/30 ${invalid ? "border-rose-400/50" : "border-border"}`}>
           <input
             value={value}
@@ -332,7 +343,7 @@ function ConnectHero({ onPreview }: { onPreview: (address: string) => void }) {
               setValue(e.target.value);
               setInvalid(false);
             }}
-            placeholder="Paste a Solana wallet address"
+            placeholder="Paste a Solana or 0x address"
             aria-label="Wallet address to preview"
             aria-invalid={invalid}
             spellCheck={false}
@@ -344,7 +355,7 @@ function ConnectHero({ onPreview }: { onPreview: (address: string) => void }) {
             Preview <ArrowRight className="size-3.5" />
           </button>
         </div>
-        {invalid && <p className="mt-2 text-left text-xs text-rose-300">That doesn’t look like a Solana address. Check it and try again.</p>}
+        {invalid && <p className="mt-2 text-left text-xs text-rose-300">That doesn’t look like a Solana or EVM (0x) address. Check it and try again.</p>}
       </form>
 
       <ul className="mt-10 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs text-muted">

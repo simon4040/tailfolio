@@ -34,6 +34,12 @@ export function ElysiumApp() {
   useEffect(() => {
     const h = window.location.hash.replace("#", "");
     if (TABS.some((t) => t.id === h)) setTab(h as TabId);
+    // Links like /elysium?preview=0x... (from the Solana home screen) open that address read-only.
+    const shared = new URLSearchParams(window.location.search).get("preview");
+    if (shared && /^0x[0-9a-fA-F]{40}$/.test(shared)) {
+      setPreview(shared as `0x${string}`);
+      setTab("portfolio");
+    }
   }, []);
   const choose = (id: TabId) => {
     setTab(id);

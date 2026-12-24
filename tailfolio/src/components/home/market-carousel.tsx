@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion, useReducedMotion, type PanInfo } from "framer-motion";
-import { ArrowRight, ChevronLeft, ChevronRight, Coins, Landmark, Rocket } from "lucide-react";
+import { ArrowRight, ChevronLeft, ChevronRight, Coins, Landmark, Rocket, Zap } from "lucide-react";
 
 interface Slide {
   id: string;
@@ -55,6 +55,18 @@ const SLIDES: Slide[] = [
     to: "#f472b6",
     chips: ["Compare issuers", "Price gap", "Risk check"],
     line: [0.15, 0.2, 0.22, 0.3, 0.38, 0.36, 0.55, 0.62, 0.82, 0.95],
+  },
+  {
+    id: "elysium",
+    label: "ELYSIUM",
+    title: "Hyperliquid's L2",
+    text: "An EVM portfolio and long-tail radar, with HyperCore prices read from Elysium's precompiles.",
+    href: "/elysium",
+    icon: Zap,
+    from: "#22d3ee",
+    to: "#818cf8",
+    chips: ["Portfolio", "Radar", "HyperCore"],
+    line: [0.5, 0.44, 0.52, 0.6, 0.55, 0.68, 0.64, 0.74, 0.8, 0.86],
   },
 ];
 
