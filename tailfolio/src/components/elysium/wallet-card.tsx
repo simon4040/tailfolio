@@ -69,15 +69,15 @@ export function WalletCard({
   // Previewing a pasted address
   if (preview) {
     return (
-      <section className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-border bg-surface/80 p-4 backdrop-blur sm:p-5" aria-label="Preview address">
-        <div className="flex items-center gap-3">
+      <section className="flex items-center justify-between gap-3 rounded-3xl border border-border bg-surface/80 p-3.5 backdrop-blur sm:p-4" aria-label="Preview address">
+        <div className="flex min-w-0 items-center gap-3">
           <span className="grid size-10 place-items-center rounded-full bg-sky-400/15"><Eye className="size-5 text-sky-300" /></span>
-          <div>
-            <p className="font-mono text-sm">{short(preview)}</p>
-            <p className="text-xs text-muted">Read-only preview. No signatures are requested.</p>
+          <div className="min-w-0">
+            <p className="truncate font-mono text-sm">{short(preview)}</p>
+            <p className="truncate text-xs text-muted">Read-only preview, no signatures</p>
           </div>
         </div>
-        <button onClick={() => onPreview(null)} className="inline-flex min-h-11 items-center rounded-xl border border-border px-4 text-sm transition hover:bg-border active:scale-95">Exit preview</button>
+        <button onClick={() => onPreview(null)} className="inline-flex min-h-10 shrink-0 items-center rounded-xl border border-border px-3.5 text-sm transition hover:bg-border active:scale-95">Exit</button>
       </section>
     );
   }

@@ -13,7 +13,7 @@ const LABELS = {
 /** Tells the viewer where a number comes from: CoinGecko, or an onchain precompile read. */
 export function SourceBadge({ kind, className = "" }: { kind: keyof typeof STYLES; className?: string }) {
   return (
-    <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide ${STYLES[kind]} ${className}`}>
+    <span className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide ${STYLES[kind]} ${className}`}>
       <span className="size-1.5 rounded-full bg-current opacity-80" aria-hidden />
       {LABELS[kind]}
     </span>

@@ -26,9 +26,9 @@ const num = new Intl.NumberFormat("en-US", { maximumFractionDigits: 4 });
 function Row({ h }: { h: WalletHolding }) {
   const canAlert = h.tokenType !== "native" && h.priceUsd != null;
   return (
-    <li className="flex items-center justify-between gap-3 px-4 py-3.5">
+    <li className="flex items-center justify-between gap-3 px-4 py-3.5 transition-colors hover:bg-white/[0.03]">
       <div className="flex min-w-0 items-center gap-3">
-        <span className="grid size-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-emerald-400 to-sky-400 text-sm font-semibold text-black">{h.symbol.slice(0, 1).toUpperCase()}</span>
+        <span className="grid size-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-cyan-300 to-indigo-400 text-sm font-semibold text-black shadow-[0_0_0_3px_rgba(255,255,255,0.05)]">{h.symbol.slice(0, 1).toUpperCase()}</span>
         <div className="min-w-0">
           <p className="truncate font-medium">{h.symbol}</p>
           <p className="truncate text-xs text-muted">
@@ -41,8 +41,10 @@ function Row({ h }: { h: WalletHolding }) {
           <p className="font-medium tabular-nums">{h.valueUsd != null ? formatUsd(h.valueUsd) : "N/A"}</p>
           {h.change24h != null && <p className={`text-xs tabular-nums ${h.change24h >= 0 ? "text-emerald-400" : "text-rose-400"}`}>{formatPct(h.change24h)}</p>}
         </div>
-        {canAlert && (
+        {canAlert ? (
           <AlertBell token={{ network: "elysium", address: h.address, symbol: h.symbol, name: h.name, logo: null, priceUsd: h.priceUsd, liquidityUsd: h.liquidityUsd }} />
+        ) : (
+          <span className="size-9 shrink-0" aria-hidden />
         )}
       </div>
     </li>
@@ -115,15 +117,17 @@ export function PortfolioCard({ address, prices, hypercore }: { address: `0x${st
   const coreBadge = live?.source.native ? "elysium" : "hyperevm";
 
   return (
-    <section className="rounded-3xl border border-border bg-surface/80 p-5 backdrop-blur sm:p-6" aria-label="Portfolio">
+    <section className="relative overflow-hidden rounded-3xl border border-border bg-surface/80 p-5 backdrop-blur sm:p-6" aria-label="Portfolio">
+      <div aria-hidden className="pointer-events-none absolute -right-20 -top-20 size-64 rounded-full bg-cyan-400/10 blur-3xl" />
+      <div aria-hidden className="pointer-events-none absolute -bottom-24 -left-16 size-56 rounded-full bg-indigo-500/10 blur-3xl" />
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="text-sm text-muted">Portfolio value</p>
-          <p className="mt-1 text-4xl font-semibold tracking-tight tabular-nums sm:text-5xl">
+          <p className="mt-1 bg-gradient-to-b from-white to-white/75 bg-clip-text text-4xl font-semibold tracking-tight text-transparent tabular-nums sm:text-5xl">
             {loading ? <span className="inline-block h-10 w-44 animate-pulse rounded-lg bg-border/60 align-middle" /> : formatUsd(total)}
           </p>
           {deltaPct != null && (
-            <p className={`mt-2 inline-flex items-center gap-1 text-sm font-medium tabular-nums ${up ? "text-emerald-400" : "text-rose-400"}`}>
+            <p className={`mt-3 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-sm font-medium tabular-nums ${up ? "bg-emerald-400/10 text-emerald-400" : "bg-rose-400/10 text-rose-400"}`}>
               {up ? <ArrowUpRight className="size-4" /> : <ArrowDownRight className="size-4" />}
               {formatPct(deltaPct)} <span className="font-normal text-muted">24h</span>
             </p>
@@ -135,7 +139,7 @@ export function PortfolioCard({ address, prices, hypercore }: { address: `0x${st
         </div>
       </div>
       <p className="mt-3 text-xs text-muted">
-        Elysium holdings are valued by CoinGecko. HYPE on Elysium is bridged 1:1 from HyperEVM and priced like HYPE.
+        Valued by CoinGecko. HYPE on Elysium is bridged 1:1 from HyperEVM.
         {needFallback && " CoinGecko's wallet endpoint is unavailable, so only native HYPE is shown."}
       </p>
 
@@ -148,12 +152,12 @@ export function PortfolioCard({ address, prices, hypercore }: { address: `0x${st
           {priced.slice(0, 20).map((h) => (
             <Row key={`${h.address}-${h.symbol}`} h={h} />
           ))}
-          <li className="flex items-center justify-between gap-3 px-4 py-3.5">
+          <li className="flex items-center justify-between gap-3 px-4 py-3.5 transition-colors hover:bg-white/[0.03]">
             <div className="flex items-center gap-3">
               <span className="grid size-10 shrink-0 place-items-center rounded-full bg-sky-400/20 text-sm font-semibold text-sky-300">$</span>
               <div>
-                <p className="font-medium">HyperCore withdrawable</p>
-                <p className="text-xs text-muted">USDC, from the withdrawable precompile</p>
+                <p className="whitespace-nowrap font-medium">HyperCore cash</p>
+                <p className="text-xs text-muted">Withdrawable USDC</p>
               </div>
             </div>
             <div className="flex flex-col items-end gap-1">

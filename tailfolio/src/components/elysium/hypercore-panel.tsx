@@ -49,12 +49,14 @@ function Reading({ perp, cg, kind }: { perp?: PerpRead; cg?: number; kind: "elys
       </div>
       {perp?.mark != null ? (
         <>
-          <p className="mt-2 text-xl font-semibold tabular-nums">{formatUsd(perp.mark)}</p>
-          <dl className="mt-1.5 space-y-0.5 text-xs text-muted tabular-nums">
-            <div className="flex justify-between gap-2"><dt>Oracle</dt><dd>{perp.oracle != null ? formatUsd(perp.oracle) : "N/A"}</dd></div>
-            <div className="flex justify-between gap-2"><dt>Bid / ask</dt><dd>{perp.bid != null && perp.ask != null ? `${formatUsd(perp.bid)} / ${formatUsd(perp.ask)}` : "N/A"}</dd></div>
-            <div className="flex justify-between gap-2"><dt>Spread</dt><dd>{perp.spreadBps != null ? `${perp.spreadBps.toFixed(1)} bps` : "N/A"}</dd></div>
-            <div className="flex justify-between gap-2"><dt>vs CoinGecko</dt><dd className={v.tone === "bad" ? "text-rose-300" : v.tone === "warn" ? "text-amber-200" : ""}>{gap != null ? `${gap >= 0 ? "+" : ""}${gap.toFixed(0)} bps` : "N/A"}</dd></div>
+          <p className="mt-2 text-2xl font-semibold tabular-nums">{formatUsd(perp.mark)}</p>
+          <p className="mt-0.5 text-xs text-muted tabular-nums">
+            Bid {perp.bid != null ? formatUsd(perp.bid) : "N/A"} · Ask {perp.ask != null ? formatUsd(perp.ask) : "N/A"}
+          </p>
+          <dl className="mt-3 grid grid-cols-3 gap-2 border-t border-border pt-3 text-xs tabular-nums">
+            <div className="min-w-0"><dt className="text-[10px] uppercase tracking-wide text-muted">Oracle</dt><dd className="truncate font-medium">{perp.oracle != null ? formatUsd(perp.oracle) : "N/A"}</dd></div>
+            <div className="min-w-0"><dt className="text-[10px] uppercase tracking-wide text-muted">Spread</dt><dd className="truncate font-medium">{perp.spreadBps != null ? `${perp.spreadBps.toFixed(1)} bps` : "N/A"}</dd></div>
+            <div className="min-w-0"><dt className="text-[10px] uppercase tracking-wide text-muted">vs CoinGecko</dt><dd className={`truncate font-medium ${v.tone === "bad" ? "text-rose-300" : v.tone === "warn" ? "text-amber-200" : v.tone === "good" ? "text-emerald-300" : ""}`}>{gap != null ? `${gap >= 0 ? "+" : ""}${gap.toFixed(0)} bps` : "N/A"}</dd></div>
           </dl>
         </>
       ) : (

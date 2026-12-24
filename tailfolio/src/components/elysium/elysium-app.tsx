@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { AnimatePresence, motion } from "framer-motion";
 import { Activity, Radar, Wallet } from "lucide-react";
 import type { HyperCoreResponse, PricesResponse } from "@/lib/elysium/chains";
 import { useEvmWallet } from "@/lib/elysium/use-evm-wallet";
@@ -50,14 +51,23 @@ export function ElysiumApp() {
   return (
     <div className="mx-auto max-w-3xl space-y-5">
       <AlertsWatcherMount />
-      <header>
+      <header className="relative">
+        <div aria-hidden className="pointer-events-none absolute -left-10 top-6 -z-10 size-56 rounded-full bg-cyan-400/10 blur-3xl" />
         <div className="flex items-center justify-between gap-3">
           <ChainSwitch />
           <NotificationCenter />
         </div>
-        <h1 className="mt-4 text-3xl font-semibold tracking-tight sm:text-4xl">Tailfolio on Elysium</h1>
-        <p className="mt-2 max-w-2xl text-muted">
-          A portfolio and long-tail radar for Hyperliquid&apos;s L2. Values come from CoinGecko, and live HyperCore prices come from the chain&apos;s precompile reads, so you can see how the two compare.
+        <div className="mt-5 flex flex-wrap items-center gap-2">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-300/25 bg-cyan-300/10 px-2.5 py-1 text-[11px] font-medium text-cyan-200">
+            <span className="size-1.5 animate-pulse rounded-full bg-cyan-300" /> Elysium mainnet · chain 99901
+          </span>
+          <span className="rounded-full border border-border px-2.5 py-1 text-[11px] text-muted">HYPE gas</span>
+        </div>
+        <h1 className="mt-3 text-4xl font-semibold leading-[1.08] tracking-tight sm:text-5xl">
+          Tailfolio on <span className="bg-gradient-to-r from-cyan-300 via-sky-400 to-indigo-400 bg-clip-text text-transparent">Elysium</span>
+        </h1>
+        <p className="mt-3 max-w-xl text-pretty text-muted">
+          Your portfolio and a long-tail radar for Hyperliquid&apos;s L2. CoinGecko sets the values, and HyperCore prices come straight from onchain precompile reads.
         </p>
       </header>
 
@@ -68,9 +78,10 @@ export function ElysiumApp() {
             type="button"
             onClick={() => choose(id)}
             aria-current={tab === id ? "page" : undefined}
-            className={`flex min-h-12 items-center justify-center gap-2 rounded-xl text-sm transition active:scale-95 ${tab === id ? "bg-fg font-medium text-bg" : "text-muted hover:text-fg"}`}
+            className={`relative flex min-h-12 items-center justify-center gap-2 rounded-xl text-sm transition-colors active:scale-95 ${tab === id ? "font-medium text-bg" : "text-muted hover:text-fg"}`}
           >
-            <Icon className="size-4" aria-hidden /> {label}
+            {tab === id && <motion.span layoutId="ely-tab" className="absolute inset-0 rounded-xl bg-fg shadow-[0_6px_20px_-8px_rgba(103,232,249,0.5)]" transition={{ type: "spring", stiffness: 500, damping: 38 }} />}
+            <span className="relative inline-flex items-center gap-2"><Icon className="size-4" aria-hidden /> {label}</span>
           </button>
         ))}
       </nav>
@@ -81,7 +92,9 @@ export function ElysiumApp() {
         </p>
       )}
 
-      {tab === "portfolio" && (
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.div key={tab} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.18 }} className="space-y-5">
+          {tab === "portfolio" && (
         <>
           <WalletCard wallet={wallet} preview={preview} onPreview={setPreview} />
           {address ? (
@@ -119,6 +132,8 @@ export function ElysiumApp() {
           </section>
         </>
       )}
+        </motion.div>
+      </AnimatePresence>
     </div>
   );
 }
