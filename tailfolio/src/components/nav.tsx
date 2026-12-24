@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bot, GitCompareArrows, Radar, Search, Star, Wallet } from "lucide-react";
+import { Bot, GitCompareArrows, Radar, Search, Star, Wallet, Zap } from "lucide-react";
 import { motion } from "framer-motion";
 import { Logo } from "@/components/brand/logo";
 import { NotificationBell } from "@/components/alerts/notification-bell";
@@ -17,20 +17,22 @@ const CORE_TABS = [
 ] as const;
 
 // Desktop keeps a text link to the assistant; on phones it is the floating button, so the bottom bar uses Compare instead.
-const TABS = [...CORE_TABS, { href: "/assistant", label: "AI", icon: Bot }] as const;
+const TABS = [...CORE_TABS, { href: "/assistant", label: "AI", icon: Bot }, { href: "/elysium", label: "Elysium", icon: Zap }] as const;
 const BOTTOM_TABS = CORE_TABS;
 
 const isActive = (path: string, href: string) => (href === "/" ? path === "/" : path.startsWith(href));
 
 export function TopNav() {
   const path = usePathname();
+  // The Elysium (EVM) app lives under /elysium and has its own wallet, so the Solana controls are hidden there.
+  const onElysium = path.startsWith("/elysium");
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-bg/70 backdrop-blur-xl">
       <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-4">
         <Link href="/" aria-label="Tailfolio home" className="rounded-xl py-1">
           <Logo size={34} />
         </Link>
-        <nav className="hidden items-center gap-1 md:flex">
+        <nav className={`hidden items-center gap-1 ${onElysium ? "" : "md:flex"}`}>
           {TABS.map(({ href, label }) => (
             <Link
               key={href}
@@ -46,6 +48,11 @@ export function TopNav() {
             </Link>
           ))}
         </nav>
+        {onElysium ? (
+          <Link href="/" className="inline-flex h-10 items-center rounded-xl border border-border px-3 text-sm text-muted transition hover:text-fg active:scale-95">
+            Back to Solana
+          </Link>
+        ) : (
         <div className="flex items-center gap-2">
           <button
             type="button"
@@ -60,6 +67,7 @@ export function TopNav() {
           <NotificationBell />
           <WalletButton />
         </div>
+        )}
       </div>
     </header>
   );
@@ -67,6 +75,7 @@ export function TopNav() {
 
 export function BottomTabs() {
   const path = usePathname();
+  if (path.startsWith("/elysium")) return null;
   return (
     <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-bg/80 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden">
       <ul className="mx-auto grid max-w-md grid-cols-4">

@@ -10,7 +10,8 @@ import { ChatPanel } from "./chat-panel";
 export function AssistantFab() {
   const pathname = usePathname();
   const { open, setOpen } = useAssistant();
-  const onAssistantPage = pathname.startsWith("/assistant");
+  // The assistant is built around Solana data, so its floating button is hidden on its own page and on /elysium.
+  const onAssistantPage = pathname.startsWith("/assistant") || pathname.startsWith("/elysium");
   const [tucked, setTucked] = useState(false);
 
   // Tuck the button away while scrolling down so it never covers content; it returns on scroll up.

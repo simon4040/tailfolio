@@ -82,6 +82,14 @@ Many wallet apps only price well-known tokens, so the rest of your wallet shows 
 - **AI assistant**: ask about your portfolio, the Radar, tokenized stocks or any token. Answers come from live CoinGecko tool results, state whether live data was used, and admit when there is not enough data.
 - **Shareable**: every token page has its own social preview card (logo, price, 24h change, risk level and a mini chart), so a link posted on X or Telegram shows the live picture. The portfolio also has a share image.
 
+## Tailfolio on Elysium (EVM)
+
+The same app also has an EVM side at `/elysium`, built for the Elysium Precompiles Hackathon. It is isolated from the Solana app (separate routes, wallet, API routes and code under `src/lib/elysium` and `src/components/elysium`).
+
+- Connect any EVM wallet (or paste an address to preview) and see native HYPE and HyperCore positions valued with CoinGecko.
+- Live HyperCore mark, oracle and best bid and offer are read straight from Elysium's EL1Read precompile, side by side with HyperEVM's L1Read and CoinGecko's price, with the gap in basis points.
+- Full write-up, the precompile addresses and the CoinGecko endpoint table: [docs/elysium.md](docs/elysium.md).
+
 ## How CoinGecko API is used
 
 CoinGecko data is the core of the product: every price, chart, ranking, pool and trade in the app comes from it. All requests are made server-side with the Pro API (`x-cg-pro-api-key`) in `tailfolio/src/lib/coingecko.ts`, so the API key never reaches the browser. Responses are cached with short revalidation windows, and rate limits (HTTP 429) are surfaced as friendly retry messages.

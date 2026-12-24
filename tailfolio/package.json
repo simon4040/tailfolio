@@ -22,7 +22,8 @@
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "recharts": "^2.15.0",
-    "server-only": "^0.0.1"
+    "server-only": "^0.0.1",
+    "viem": "^2.58.15"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.0.0",

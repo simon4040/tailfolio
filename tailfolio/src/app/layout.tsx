@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import Link from "next/link";
 import { Inter, Space_Grotesk } from "next/font/google";
 import { Providers } from "@/components/providers";
 import { BottomTabs, TopNav } from "@/components/nav";
@@ -46,6 +47,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <DataCredit />
               <p className="text-xs leading-relaxed text-muted">
                 Tailfolio is an independent project, not endorsed by or affiliated with CoinGecko. For information only, not financial advice.
+              </p>
+              <p className="text-xs text-muted">
+                Also on{" "}
+                <Link href="/elysium" className="underline underline-offset-2 transition hover:text-fg">
+                  Elysium
+                </Link>
+                , Hyperliquid&apos;s L2, with HyperCore data read from its precompiles.
               </p>
             </footer>
           </div>
