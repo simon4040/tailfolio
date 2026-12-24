@@ -6,6 +6,8 @@ import { Bot, GitCompareArrows, Radar, Search, Star, Wallet, Zap } from "lucide-
 import { motion } from "framer-motion";
 import { Logo } from "@/components/brand/logo";
 import { NotificationBell } from "@/components/alerts/notification-bell";
+import { EvmWalletButton } from "@/components/elysium/evm-wallet-button";
+import { NotificationCenter } from "@/components/elysium/notification-center";
 import { OPEN_SEARCH_EVENT } from "@/components/search/search-palette";
 import { WalletButton } from "./wallet-button";
 
@@ -49,9 +51,10 @@ export function TopNav() {
           ))}
         </nav>
         {onElysium ? (
-          <Link href="/" className="inline-flex h-10 items-center rounded-xl border border-border px-3 text-sm text-muted transition hover:text-fg active:scale-95">
-            Back to Solana
-          </Link>
+          <div className="flex items-center gap-2">
+            <NotificationCenter />
+            <EvmWalletButton />
+          </div>
         ) : (
         <div className="flex items-center gap-2">
           <button

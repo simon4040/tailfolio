@@ -41,13 +41,13 @@ export function NotificationCenter() {
         onClick={() => setOpen((o) => !o)}
         aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : "Notifications"}
         aria-expanded={open}
-        className="relative grid size-11 place-items-center rounded-xl border border-border bg-surface/70 text-muted transition hover:text-fg active:scale-95"
+        className="relative grid size-10 place-items-center rounded-xl border border-border bg-surface/60 text-muted transition hover:text-fg active:scale-95"
       >
         <Bell className="size-5" />
         {unreadCount > 0 && <span className="absolute -right-1 -top-1 grid min-w-5 place-items-center rounded-full bg-rose-500 px-1 text-[11px] font-semibold text-white">{unreadCount}</span>}
       </button>
       {open && (
-        <div className="absolute right-0 top-13 z-50 w-[min(22rem,calc(100vw-2rem))] rounded-2xl border border-border bg-surface p-3 shadow-2xl">
+        <div className="absolute right-0 top-12 z-50 w-[min(22rem,calc(100vw-2rem))] rounded-2xl border border-border bg-surface p-3 shadow-2xl">
           <div className="flex items-center justify-between px-1">
             <p className="text-sm font-medium">Notifications</p>
             {unreadCount > 0 && <button onClick={markAllElysiumRead} className="min-h-9 rounded-lg px-2 text-xs text-muted hover:bg-border hover:text-fg">Mark all read</button>}

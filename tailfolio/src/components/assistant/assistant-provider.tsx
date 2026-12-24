@@ -1,8 +1,9 @@
 "use client";
 
-import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { useWallet } from "@solana/wallet-adapter-react";
+import { useEvmWallet } from "@/lib/elysium/use-evm-wallet";
 
 export interface ChatMessage {
   id: string;
@@ -39,7 +40,9 @@ const nextId = () => `m${Date.now()}-${counter++}`;
 export function AssistantProvider({ children }: { children: ReactNode }) {
   const { publicKey } = useWallet();
   const address = publicKey?.toBase58() ?? null;
+  const evmAddress = useEvmWallet().address;
   const pathname = usePathname();
+  const onElysium = pathname.startsWith("/elysium");
   const pathRef = useRef(pathname);
   pathRef.current = pathname;
 
@@ -55,6 +58,16 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
     setMessages(next);
   }, []);
 
+  // The Solana and Elysium assistants use different tools, so switching chain starts a fresh chat.
+  const chainRef = useRef(onElysium);
+  useEffect(() => {
+    if (chainRef.current === onElysium) return;
+    chainRef.current = onElysium;
+    messagesRef.current = [];
+    setMessages([]);
+    setError(null);
+  }, [onElysium]);
+
   const send = useCallback(
     async (text: string) => {
       const content = text.trim();
@@ -67,10 +80,15 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
       setError(null);
 
       try {
-        const res = await fetch("/api/chat", {
+        const elysium = pathRef.current.startsWith("/elysium");
+        const res = await fetch(elysium ? "/api/elysium/chat" : "/api/chat", {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ messages: history.slice(-12).map(({ role, content }) => ({ role, content })), address, page: pathRef.current }),
+          body: JSON.stringify({
+            messages: history.slice(-12).map(({ role, content }) => ({ role, content })),
+            address: elysium ? evmAddress : address,
+            page: elysium ? pathRef.current + window.location.hash : pathRef.current,
+          }),
         });
         const json = (await res.json()) as { reply?: string; tools?: string[]; error?: string };
         if (!res.ok || !json.reply) throw new Error(json.error ?? "Something went wrong");
@@ -82,7 +100,7 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
         setLoading(false);
       }
     },
-    [address, commit],
+    [address, evmAddress, commit],
   );
 
   const retry = useCallback(() => {

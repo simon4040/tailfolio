@@ -6,6 +6,7 @@ import { useWallet } from "@solana/wallet-adapter-react";
 import { motion } from "framer-motion";
 import { ArrowUp, RotateCcw, Sparkles, X, Zap } from "lucide-react";
 import { WalletButton } from "@/components/wallet-button";
+import { useEvmWallet } from "@/lib/elysium/use-evm-wallet";
 import { formatClock } from "@/lib/format";
 import { useAssistant, type ChatMessage } from "./assistant-provider";
 
@@ -22,6 +23,9 @@ const DISCOVER_PROMPTS = [
   "Which OpenAI tokens exist on Solana, and which issuer has the most liquidity?",
 ];
 const COMPARE_PROMPTS = ["Compare SOL with BONK and JUP"];
+const ELY_PORTFOLIO_PROMPTS = ["How is my Elysium portfolio doing today?", "Which of my tokens moved the most in 24h?", "What is my HyperCore exposure?"];
+const ELY_CORE_PROMPTS = ["How do HyperCore prices compare with CoinGecko right now?", "Which HyperCore books are thin?", "Is the HYPE price in line across sources?"];
+const ELY_DISCOVER_PROMPTS = ["Show HyperEVM long-tail tokens under $5M with real liquidity", "Which new pools launched on HyperEVM today?", "What is trending on Elysium?"];
 const TOKEN_PROMPTS = ["Is this token risky?", "What stands out about this token?"];
 
 const TOOL_LABELS: Record<string, string> = {
@@ -141,8 +145,11 @@ function Typing() {
 export function ChatPanel({ onClose }: { onClose?: () => void }) {
   const { messages, loading, error, send, retry, reset } = useAssistant();
   const { publicKey } = useWallet();
+  const evm = useEvmWallet();
   const pathname = usePathname();
   const onToken = pathname.startsWith("/token/");
+  const onElysium = pathname.startsWith("/elysium");
+  const hasWallet = onElysium ? !!evm.address : !!publicKey;
   const [draft, setDraft] = useState("");
   const endRef = useRef<HTMLDivElement>(null);
 
@@ -164,7 +171,7 @@ export function ChatPanel({ onClose }: { onClose?: () => void }) {
         <span className="grid size-9 place-items-center rounded-xl bg-gradient-to-br from-[#9945ff] to-[#14f195]"><Sparkles className="size-4 text-black" /></span>
         <div className="min-w-0 flex-1">
           <p className="text-sm font-medium leading-tight">Tailfolio AI</p>
-          <p className="truncate text-xs text-muted">{publicKey ? "Wallet connected · live CoinGecko data" : "Connect a wallet to ask about your portfolio"}</p>
+          <p className="truncate text-xs text-muted">{hasWallet ? "Wallet connected · live CoinGecko data" : "Connect a wallet to ask about your portfolio"}</p>
         </div>
         {messages.length > 0 && (
           <button onClick={reset} aria-label="New chat" className="grid size-8 place-items-center rounded-lg text-muted hover:bg-border hover:text-fg"><RotateCcw className="size-4" /></button>
@@ -178,22 +185,39 @@ export function ChatPanel({ onClose }: { onClose?: () => void }) {
         {messages.length === 0 && (
           <div className="space-y-5 py-2">
             <div>
-              <p className="text-lg font-medium">Ask about your portfolio or the long tail</p>
+              <p className="text-lg font-medium">{onElysium ? "Ask about Elysium and HyperCore" : "Ask about your portfolio or the long tail"}</p>
               <p className="mt-1 text-pretty text-sm text-muted">Answers are based on live CoinGecko data. If the data isn’t there, I’ll say so instead of guessing.</p>
             </div>
-            {onToken && <PromptGroup title="This token" prompts={TOKEN_PROMPTS} onPick={(t) => void send(t)} />}
-            <PromptGroup title="Your portfolio" prompts={PORTFOLIO_PROMPTS} onPick={(t) => void send(t)} disabled={!publicKey}>
-              {!publicKey && (
-                <div className="flex flex-col gap-3 rounded-2xl border border-dashed border-border px-3.5 py-3">
-                  <p className="text-xs text-muted">Connect a wallet to ask about your holdings.</p>
-                  <div className="[&_.wallet-adapter-button]:w-full [&_.wallet-adapter-button]:justify-center [&_.wallet-adapter-button]:whitespace-nowrap">
-                    <WalletButton />
-                  </div>
-                </div>
-              )}
-            </PromptGroup>
-            <PromptGroup title="Discover" prompts={DISCOVER_PROMPTS} onPick={(t) => void send(t)} />
-            <PromptGroup title="Compare" prompts={COMPARE_PROMPTS} onPick={(t) => void send(t)} />
+            {onElysium ? (
+              <>
+                <PromptGroup title="Your portfolio" prompts={ELY_PORTFOLIO_PROMPTS} onPick={(t) => void send(t)} disabled={!evm.address}>
+                  {!evm.address && (
+                    <div className="flex flex-col gap-3 rounded-2xl border border-dashed border-border px-3.5 py-3">
+                      <p className="text-xs text-muted">Connect an EVM wallet to ask about your holdings.</p>
+                      <button type="button" onClick={() => void evm.connect()} className="inline-flex min-h-11 items-center justify-center rounded-xl bg-fg px-4 text-sm font-medium text-bg transition active:scale-95">Connect wallet</button>
+                    </div>
+                  )}
+                </PromptGroup>
+                <PromptGroup title="HyperCore" prompts={ELY_CORE_PROMPTS} onPick={(t) => void send(t)} />
+                <PromptGroup title="Discover" prompts={ELY_DISCOVER_PROMPTS} onPick={(t) => void send(t)} />
+              </>
+            ) : (
+              <>
+                {onToken && <PromptGroup title="This token" prompts={TOKEN_PROMPTS} onPick={(t) => void send(t)} />}
+                <PromptGroup title="Your portfolio" prompts={PORTFOLIO_PROMPTS} onPick={(t) => void send(t)} disabled={!publicKey}>
+                  {!publicKey && (
+                    <div className="flex flex-col gap-3 rounded-2xl border border-dashed border-border px-3.5 py-3">
+                      <p className="text-xs text-muted">Connect a wallet to ask about your holdings.</p>
+                      <div className="[&_.wallet-adapter-button]:w-full [&_.wallet-adapter-button]:justify-center [&_.wallet-adapter-button]:whitespace-nowrap">
+                        <WalletButton />
+                      </div>
+                    </div>
+                  )}
+                </PromptGroup>
+                <PromptGroup title="Discover" prompts={DISCOVER_PROMPTS} onPick={(t) => void send(t)} />
+                <PromptGroup title="Compare" prompts={COMPARE_PROMPTS} onPick={(t) => void send(t)} />
+              </>
+            )}
           </div>
         )}
 
@@ -215,7 +239,7 @@ export function ChatPanel({ onClose }: { onClose?: () => void }) {
         <input
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
-          placeholder="Ask about your portfolio or the long tail…"
+          placeholder={onElysium ? "Ask about Elysium or HyperCore…" : "Ask about your portfolio or the long tail…"}
           maxLength={500}
           className="h-11 min-w-0 flex-1 rounded-xl border border-border bg-transparent px-4 text-sm outline-none placeholder:text-muted focus:border-fg/30"
         />

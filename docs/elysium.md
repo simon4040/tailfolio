@@ -106,3 +106,9 @@ The first returns the HyperCore block height (EL1Read is live on testnet). The s
 - The performance chart is an estimate (today's balances with past prices) and covers only holdings that have a CoinGecko coin id.
 - Alerts are checked only while the Elysium page is open. Background push would need a server and scheduler.
 - Mainnet is read-only in this app. Anything that moves funds would be a separate, audited step.
+
+## Navigation and assistant (Elysium side)
+
+- The header on `/elysium` mirrors the Solana one: logo, notification bell, and a **Connect wallet** button for any EVM wallet (EIP-1193 / EIP-6963). Wallet state lives in one shared store, so the header and the Portfolio tab always agree.
+- On phones a bottom bar switches between Portfolio, Radar, HyperCore and Alerts. Desktop uses the in-page tabs.
+- The floating AI button opens an Elysium assistant (`/api/elysium/chat`) with its own tools: `get_elysium_portfolio`, `get_hypercore_prices` and `get_elysium_radar`. Every answer is grounded in CoinGecko or the HyperCore precompile reads, and it names which one.

@@ -3,14 +3,15 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
-import { Activity, Radar, Wallet } from "lucide-react";
+import { Activity, Bell, Radar, Wallet } from "lucide-react";
 import type { HyperCoreResponse, PricesResponse } from "@/lib/elysium/chains";
 import { useEvmWallet } from "@/lib/elysium/use-evm-wallet";
 import { useApi } from "@/lib/use-api";
 import { AlertsWatcherMount } from "./alerts-watcher-mount";
 import { ElysiumRadar } from "./elysium-radar";
 import { ChainSwitch } from "@/components/chain-switch";
-import { NotificationCenter } from "./notification-center";
+import { AlertsPanel } from "./alerts-panel";
+import { useElysiumAlerts } from "@/lib/elysium/alerts";
 import { PerformanceChart } from "./performance-chart";
 import { HyperCorePanel } from "./hypercore-panel";
 import { PortfolioCard } from "./portfolio-card";
@@ -21,8 +22,34 @@ const TABS = [
   { id: "portfolio", label: "Portfolio", icon: Wallet },
   { id: "radar", label: "Radar", icon: Radar },
   { id: "hypercore", label: "HyperCore", icon: Activity },
+  { id: "alerts", label: "Alerts", icon: Bell },
 ] as const;
 type TabId = (typeof TABS)[number]["id"];
+
+/** Bottom navigation for phones, styled like the Solana one. */
+function BottomTabs({ tab, onChoose }: { tab: TabId; onChoose: (id: TabId) => void }) {
+  const { unreadCount } = useElysiumAlerts();
+  return (
+    <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-bg/80 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden" aria-label="Sections">
+      <ul className="mx-auto grid max-w-md grid-cols-4">
+        {TABS.map(({ id, label, icon: Icon }) => {
+          const active = tab === id;
+          return (
+            <li key={id}>
+              <button type="button" onClick={() => onChoose(id)} aria-current={active ? "page" : undefined} className={`relative flex w-full flex-col items-center gap-1 py-3 text-[11px] transition-colors active:scale-95 ${active ? "text-fg" : "text-muted"}`}>
+                <span className="relative">
+                  <Icon className="size-5" strokeWidth={active ? 2.25 : 1.75} aria-hidden />
+                  {id === "alerts" && unreadCount > 0 && <span className="absolute -right-2 -top-1.5 grid min-w-4 place-items-center rounded-full bg-rose-500 px-1 text-[10px] font-semibold leading-4 text-white">{unreadCount}</span>}
+                </span>
+                {label}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+  );
+}
 
 export function ElysiumApp() {
   const wallet = useEvmWallet();
@@ -55,7 +82,6 @@ export function ElysiumApp() {
         <div aria-hidden className="pointer-events-none absolute -left-10 top-6 -z-10 size-56 rounded-full bg-cyan-400/10 blur-3xl" />
         <div className="flex items-center justify-between gap-3">
           <ChainSwitch />
-          <NotificationCenter />
         </div>
         <div className="mt-5 flex flex-wrap items-center gap-2">
           <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-300/25 bg-cyan-300/10 px-2.5 py-1 text-[11px] font-medium text-cyan-200">
@@ -71,7 +97,7 @@ export function ElysiumApp() {
         </p>
       </header>
 
-      <nav className="grid grid-cols-3 gap-1 rounded-2xl border border-border bg-surface/70 p-1 backdrop-blur" aria-label="Sections">
+      <nav className="hidden grid-cols-4 gap-1 rounded-2xl border border-border bg-surface/70 p-1 backdrop-blur md:grid" aria-label="Sections">
         {TABS.map(({ id, label, icon: Icon }) => (
           <button
             key={id}
@@ -112,6 +138,8 @@ export function ElysiumApp() {
 
       {tab === "radar" && <ElysiumRadar />}
 
+      {tab === "alerts" && <AlertsPanel onOpenRadar={() => choose("radar")} />}
+
       {tab === "hypercore" && (
         <>
           <HyperCorePanel hypercore={hypercore.data} prices={prices.data} error={!!hypercore.error && !hypercore.data} />
@@ -134,6 +162,7 @@ export function ElysiumApp() {
       )}
         </motion.div>
       </AnimatePresence>
+      <BottomTabs tab={tab} onChoose={choose} />
     </div>
   );
 }
