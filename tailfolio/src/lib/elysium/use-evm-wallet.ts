@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ELYSIUM_TESTNET, ELYSIUM_TESTNET_WALLET_PARAMS } from "./chains";
+import { ELYSIUM_MAINNET, ELYSIUM_MAINNET_WALLET_PARAMS } from "./chains";
 
 /** Minimal EIP-1193 provider. */
 export interface Eip1193Provider {
@@ -129,15 +129,15 @@ export function useEvmWallet() {
     setError(null);
     try {
       try {
-        await provider.request({ method: "wallet_switchEthereumChain", params: [{ chainId: ELYSIUM_TESTNET.hexId }] });
+        await provider.request({ method: "wallet_switchEthereumChain", params: [{ chainId: ELYSIUM_MAINNET.hexId }] });
       } catch (e) {
         // 4902: the wallet does not know this chain yet, so add it.
         if ((e as { code?: number }).code === 4902 || (e as { code?: number }).code === -32603) {
-          await provider.request({ method: "wallet_addEthereumChain", params: [ELYSIUM_TESTNET_WALLET_PARAMS] });
+          await provider.request({ method: "wallet_addEthereumChain", params: [ELYSIUM_MAINNET_WALLET_PARAMS] });
         } else throw e;
       }
     } catch (e) {
-      setError((e as { code?: number }).code === 4001 ? "Network switch was rejected." : "Could not switch the wallet to Elysium Testnet.");
+      setError((e as { code?: number }).code === 4001 ? "Network switch was rejected." : "Could not switch the wallet to Elysium.");
     } finally {
       setBusy(false);
     }
@@ -147,7 +147,7 @@ export function useEvmWallet() {
     wallets,
     address,
     chainId,
-    onElysium: chainId === ELYSIUM_TESTNET.id,
+    onElysium: chainId === ELYSIUM_MAINNET.id,
     error,
     busy,
     connect,

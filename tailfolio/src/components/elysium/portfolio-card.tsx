@@ -3,81 +3,103 @@
 import { useEffect, useMemo, useState } from "react";
 import { ArrowDownRight, ArrowUpRight, Layers } from "lucide-react";
 import { createPublicClient, formatEther, http } from "viem";
-import { ELYSIUM_TESTNET, HYPERCORE_ASSETS, type AccountResponse, type HyperCoreResponse, type PricesResponse } from "@/lib/elysium/chains";
-import { formatPct, formatUsd } from "@/lib/format";
+import {
+  ELYSIUM_MAINNET,
+  HYPERCORE_ASSETS,
+  liveSource,
+  type AccountResponse,
+  type HyperCoreResponse,
+  type PricesResponse,
+  type WalletBalances,
+  type WalletHolding,
+} from "@/lib/elysium/chains";
+import { formatPct, formatTokenPrice, formatUsd } from "@/lib/format";
 import { useApi } from "@/lib/use-api";
 import { SourceBadge } from "./source-badge";
 
-const rpc = createPublicClient({ transport: http(ELYSIUM_TESTNET.rpc) });
+const rpc = createPublicClient({ transport: http(ELYSIUM_MAINNET.rpc) });
 const num = new Intl.NumberFormat("en-US", { maximumFractionDigits: 4 });
 
-/**
- * Portfolio for an Elysium address: native HYPE valued with CoinGecko, plus the account's
- * HyperCore perp exposure valued at the Elysium precompile mark. Each number carries the
- * badge of the source it came from.
- */
-export function PortfolioCard({
-  address,
-  prices,
-  hypercore,
-}: {
-  address: `0x${string}`;
-  prices?: PricesResponse;
-  hypercore?: HyperCoreResponse;
-}) {
-  const [hype, setHype] = useState<number | null>(null);
-  const [balanceError, setBalanceError] = useState(false);
+function Row({ h }: { h: WalletHolding }) {
+  return (
+    <li className="flex items-center justify-between gap-3 px-4 py-3.5">
+      <div className="flex min-w-0 items-center gap-3">
+        <span className="grid size-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-emerald-400 to-sky-400 text-sm font-semibold text-black">{h.symbol.slice(0, 1).toUpperCase()}</span>
+        <div className="min-w-0">
+          <p className="truncate font-medium">{h.symbol}</p>
+          <p className="truncate text-xs text-muted">
+            {num.format(h.balance)} · {h.priceUsd != null ? formatTokenPrice(h.priceUsd) : "no CoinGecko price"}
+          </p>
+        </div>
+      </div>
+      <div className="text-right">
+        <p className="font-medium tabular-nums">{h.valueUsd != null ? formatUsd(h.valueUsd) : "N/A"}</p>
+        {h.change24h != null && <p className={`text-xs tabular-nums ${h.change24h >= 0 ? "text-emerald-400" : "text-rose-400"}`}>{formatPct(h.change24h)}</p>}
+      </div>
+    </li>
+  );
+}
 
+/**
+ * Portfolio for an Elysium address. Holdings and values come from CoinGecko's on-chain wallet balances
+ * (native HYPE and every ERC-20). If that endpoint is unavailable, native HYPE is read from the RPC and
+ * valued with CoinGecko's HYPE price. HyperCore exposure is read from the precompiles and valued at their mark.
+ */
+export function PortfolioCard({ address, prices, hypercore }: { address: `0x${string}`; prices?: PricesResponse; hypercore?: HyperCoreResponse }) {
+  const balances = useApi<{ error?: string } & Partial<WalletBalances>>(`/api/elysium/portfolio?address=${address}`, { refreshMs: 30_000 });
+  const account = useApi<AccountResponse>(`/api/elysium/account?address=${address}`, { refreshMs: 15_000 });
+  const cgHype = prices?.prices["hyperliquid"];
+
+  // Fallback: native HYPE straight from the RPC when CoinGecko's wallet endpoint cannot answer.
+  const [rpcHype, setRpcHype] = useState<number | null>(null);
+  const needFallback = !!balances.error && !balances.data;
   useEffect(() => {
+    if (!needFallback) return;
     let alive = true;
-    const load = () =>
-      rpc
-        .getBalance({ address })
-        .then((wei) => {
-          if (alive) {
-            setHype(Number(formatEther(wei)));
-            setBalanceError(false);
-          }
-        })
-        .catch(() => alive && setBalanceError(true));
-    setHype(null);
+    const load = () => rpc.getBalance({ address }).then((wei) => alive && setRpcHype(Number(formatEther(wei)))).catch(() => undefined);
     void load();
     const id = setInterval(() => document.visibilityState === "visible" && void load(), 15_000);
     return () => {
       alive = false;
       clearInterval(id);
     };
-  }, [address]);
+  }, [needFallback, address]);
 
-  const account = useApi<AccountResponse>(`/api/elysium/account?address=${address}`, { refreshMs: 15_000 });
-  const cg = prices?.prices["hyperliquid"];
-  const elysium = hypercore?.sources.find((s) => s.source.id === "elysium-testnet");
-  const markOf = (coin: string) => elysium?.perps.find((p) => p.coin === coin)?.mark;
+  const holdings: WalletHolding[] = useMemo(() => {
+    if (balances.data?.holdings) return balances.data.holdings;
+    if (rpcHype != null && cgHype) {
+      return [{ address: "native", tokenType: "native", symbol: "HYPE", name: "Hyperliquid", decimals: 18, coinId: "hyperliquid", balance: rpcHype, priceUsd: cgHype.usd, valueUsd: rpcHype * cgHype.usd, change24h: cgHype.change24h, liquidityUsd: null }];
+    }
+    return [];
+  }, [balances.data, rpcHype, cgHype]);
 
-  const hypeValue = hype != null && cg ? hype * cg.usd : null;
+  const priced = holdings.filter((h) => h.valueUsd != null);
+  const unpriced = holdings.filter((h) => h.valueUsd == null);
+  const holdingsUsd = balances.data?.totalUsd ?? priced.reduce((s, h) => s + (h.valueUsd ?? 0), 0);
   const cash = account.data?.withdrawableUsd ?? null;
-  const total = (hypeValue ?? 0) + (cash ?? 0);
-  const hypeDelta = hypeValue != null && cg?.change24h != null ? hypeValue - hypeValue / (1 + cg.change24h / 100) : null;
-  const deltaPct = total > 0 && hypeDelta != null ? (hypeDelta / (total - hypeDelta)) * 100 : null;
-
-  const positions = useMemo(
-    () =>
-      (account.data?.positions ?? []).map((p) => {
-        const mark = markOf(p.coin);
-        return { ...p, mark, notional: mark != null ? Math.abs(p.size) * mark : null };
-      }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [account.data, elysium],
-  );
-  const exposure = positions.reduce((sum, p) => sum + (p.notional ?? 0), 0);
+  const total = holdingsUsd + (cash ?? 0);
+  const delta = priced.reduce((s, h) => (h.change24h != null && h.valueUsd != null ? s + (h.valueUsd - h.valueUsd / (1 + h.change24h / 100)) : s), 0);
+  const deltaPct = total > 0 && delta !== 0 ? (delta / (total - delta)) * 100 : null;
   const up = (deltaPct ?? 0) >= 0;
+  const loading = !balances.data && !balances.error && rpcHype == null;
+
+  const live = liveSource(hypercore);
+  const marks = new Map(live?.perps.map((p) => [p.coin as string, p.mark]) ?? []);
+  const positions = (account.data?.positions ?? []).map((p) => {
+    const mark = marks.get(p.coin);
+    return { ...p, mark, notional: mark != null ? Math.abs(p.size) * mark : null };
+  });
+  const exposure = positions.reduce((sum, p) => sum + (p.notional ?? 0), 0);
+  const coreBadge = live?.source.native ? "elysium" : "hyperevm";
 
   return (
     <section className="rounded-3xl border border-border bg-surface/80 p-5 backdrop-blur sm:p-6" aria-label="Portfolio">
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="text-sm text-muted">Portfolio value</p>
-          <p className="mt-1 text-4xl font-semibold tracking-tight tabular-nums sm:text-5xl">{hype == null && !balanceError ? <span className="inline-block h-10 w-44 animate-pulse rounded-lg bg-border/60 align-middle" /> : formatUsd(total)}</p>
+          <p className="mt-1 text-4xl font-semibold tracking-tight tabular-nums sm:text-5xl">
+            {loading ? <span className="inline-block h-10 w-44 animate-pulse rounded-lg bg-border/60 align-middle" /> : formatUsd(total)}
+          </p>
           {deltaPct != null && (
             <p className={`mt-2 inline-flex items-center gap-1 text-sm font-medium tabular-nums ${up ? "text-emerald-400" : "text-rose-400"}`}>
               {up ? <ArrowUpRight className="size-4" /> : <ArrowDownRight className="size-4" />}
@@ -88,42 +110,46 @@ export function PortfolioCard({
         <SourceBadge kind="coingecko" />
       </div>
       <p className="mt-3 text-xs text-muted">
-        Testnet HYPE has no market value. It is valued at the live mainnet price from CoinGecko so you can see how valuation works.
+        Elysium holdings are valued by CoinGecko. HYPE on Elysium is bridged 1:1 from HyperEVM and priced like HYPE.
+        {needFallback && " CoinGecko's wallet endpoint is unavailable, so only native HYPE is shown."}
       </p>
 
-      <ul className="mt-5 divide-y divide-border overflow-hidden rounded-2xl border border-border">
-        <li className="flex items-center justify-between gap-3 px-4 py-3.5">
-          <div className="flex min-w-0 items-center gap-3">
-            <span className="grid size-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-emerald-400 to-sky-400 text-sm font-semibold text-black">H</span>
-            <div className="min-w-0">
-              <p className="font-medium">HYPE</p>
-              <p className="truncate text-xs text-muted">{hype == null ? (balanceError ? "Balance unavailable" : "Loading…") : `${num.format(hype)} · ${cg ? formatUsd(cg.usd) : "price loading"}`}</p>
+      {priced.length === 0 && !loading ? (
+        <p className="mt-5 rounded-2xl border border-dashed border-border px-4 py-5 text-sm text-muted">
+          {balances.error && rpcHype == null ? `Holdings are unavailable right now (${balances.error}).` : "No priced tokens found for this address on Elysium."}
+        </p>
+      ) : (
+        <ul className="mt-5 divide-y divide-border overflow-hidden rounded-2xl border border-border">
+          {priced.slice(0, 20).map((h) => (
+            <Row key={`${h.address}-${h.symbol}`} h={h} />
+          ))}
+          <li className="flex items-center justify-between gap-3 px-4 py-3.5">
+            <div className="flex items-center gap-3">
+              <span className="grid size-10 shrink-0 place-items-center rounded-full bg-sky-400/20 text-sm font-semibold text-sky-300">$</span>
+              <div>
+                <p className="font-medium">HyperCore withdrawable</p>
+                <p className="text-xs text-muted">USDC, from the withdrawable precompile</p>
+              </div>
             </div>
-          </div>
-          <div className="text-right">
-            <p className="font-medium tabular-nums">{hypeValue != null ? formatUsd(hypeValue) : "N/A"}</p>
-            {cg?.change24h != null && <p className={`text-xs tabular-nums ${cg.change24h >= 0 ? "text-emerald-400" : "text-rose-400"}`}>{formatPct(cg.change24h)}</p>}
-          </div>
-        </li>
-        <li className="flex items-center justify-between gap-3 px-4 py-3.5">
-          <div className="flex items-center gap-3">
-            <span className="grid size-10 shrink-0 place-items-center rounded-full bg-sky-400/20 text-sm font-semibold text-sky-300">$</span>
-            <div>
-              <p className="font-medium">HyperCore withdrawable</p>
-              <p className="text-xs text-muted">USDC, from the withdrawable precompile</p>
+            <div className="flex flex-col items-end gap-1">
+              <p className="font-medium tabular-nums">{cash != null ? formatUsd(cash) : account.fetching ? "…" : "N/A"}</p>
+              <SourceBadge kind={coreBadge} />
             </div>
-          </div>
-          <div className="flex flex-col items-end gap-1">
-            <p className="font-medium tabular-nums">{cash != null ? formatUsd(cash) : account.fetching ? "…" : "N/A"}</p>
-            <SourceBadge kind="elysium" />
-          </div>
-        </li>
-      </ul>
+          </li>
+        </ul>
+      )}
+      {priced.length > 20 && <p className="mt-2 text-xs text-muted">Showing the 20 largest of {priced.length} priced tokens.</p>}
+      {unpriced.length > 0 && (
+        <p className="mt-2 text-xs text-muted">
+          {unpriced.length} token{unpriced.length === 1 ? "" : "s"} without a CoinGecko price {unpriced.length === 1 ? "is" : "are"} not counted: {unpriced.slice(0, 4).map((h) => h.symbol).join(", ")}
+          {unpriced.length > 4 ? "…" : ""}.
+        </p>
+      )}
 
       <div className="mt-5">
         <div className="flex items-center justify-between gap-2">
           <h3 className="flex items-center gap-2 text-sm font-medium"><Layers className="size-4 text-muted" /> HyperCore exposure</h3>
-          <SourceBadge kind="elysium" />
+          <SourceBadge kind={coreBadge} />
         </div>
         {positions.length === 0 ? (
           <p className="mt-2 rounded-2xl border border-dashed border-border px-4 py-4 text-sm text-muted">

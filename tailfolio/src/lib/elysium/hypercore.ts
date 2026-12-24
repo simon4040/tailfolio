@@ -149,27 +149,69 @@ function shortError(e: unknown): string {
   return (m?.[0] ?? msg.split("\n")[0] ?? "read failed").slice(0, 120);
 }
 
+const INACTIVE = /empty response|EL1ReadUnavailable/;
+
 export async function readSource(src: SourceInfo): Promise<SourceRead> {
   const started = Date.now();
   const client = clientFor(src);
-  const meta = { id: src.id, label: src.label, short: src.short, chainId: src.chainId, rpc: src.rpc, mainnetData: src.mainnetData, native: src.native };
+  const meta = { id: src.id, label: src.label, short: src.short, chainId: src.chainId, rpc: src.rpc, mainnetData: src.mainnetData, native: src.native, role: src.role };
+
+  // Probe the HyperCore block-height precompile first. On a chain where EL1Read is not switched on
+  // it has no code, so we report "inactive" instead of burning calls on every market.
+  let height: number | undefined;
   try {
-    const [height, perps] = await Promise.all([
-      callPrecompile(client, PRECOMPILE.l1BlockNumber).then((d) => Number(BigInt(d))).catch(() => undefined),
-      Promise.all(HYPERCORE_ASSETS.map((a) => readPerp(src, client, a.coin))),
-    ]);
-    const ok = perps.some((p) => p.mark != null);
-    return { source: meta, ok, hypercoreBlock: height, latencyMs: Date.now() - started, perps, error: ok ? undefined : perps.find((p) => p.error)?.error ?? "No reads returned" };
+    height = Number(BigInt(await callPrecompile(client, PRECOMPILE.l1BlockNumber)));
   } catch (e) {
-    return { source: meta, ok: false, latencyMs: Date.now() - started, perps: [], error: shortError(e) };
+    const msg = shortError(e);
+    if (src.native && INACTIVE.test(msg)) {
+      return {
+        source: meta,
+        ok: false,
+        status: "inactive",
+        latencyMs: Date.now() - started,
+        perps: [],
+        note: "EL1Read is not switched on for this chain yet. Kinetiq ships it in an ArbOS upgrade, and Tailfolio starts using it automatically once it answers.",
+        error: msg,
+      };
+    }
+    if (!src.native) return { source: meta, ok: false, status: "error", latencyMs: Date.now() - started, perps: [], error: msg };
+  }
+
+  try {
+    const perps = await Promise.all(HYPERCORE_ASSETS.map((a) => readPerp(src, client, a.coin)));
+    const ok = perps.some((p) => p.mark != null);
+    return {
+      source: meta,
+      ok,
+      status: ok ? "live" : "error",
+      hypercoreBlock: height,
+      latencyMs: Date.now() - started,
+      perps,
+      error: ok ? undefined : perps.find((p) => p.error)?.error ?? "No reads returned",
+    };
+  } catch (e) {
+    return { source: meta, ok: false, status: "error", latencyMs: Date.now() - started, perps: [], error: shortError(e) };
   }
 }
 
-export const readAllSources = () => Promise.all(SOURCES.map(readSource));
+/** Mainnet sources by default. The testnet developer source (where EL1Read is already live) is opt-in. */
+export const readAllSources = (includeDeveloper = false): Promise<SourceRead[]> =>
+  Promise.all(SOURCES.filter((s) => includeDeveloper || s.role !== "developer").map(readSource));
 
 /** Connected account's HyperCore state through the position (0x800) and withdrawable (0x803) precompiles. */
 export async function readAccount(address: `0x${string}`): Promise<AccountResponse> {
-  const src = SOURCES[0] as SourceInfo; // Elysium testnet EL1Read
+  // Use the first mainnet source that answers: Elysium's EL1Read when it is active, otherwise HyperEVM's L1Read.
+  const candidates = SOURCES.filter((s) => s.role !== "developer");
+  let src = candidates[candidates.length - 1] as SourceInfo;
+  for (const c of candidates) {
+    try {
+      await callPrecompile(clientFor(c), PRECOMPILE.l1BlockNumber);
+      src = c;
+      break;
+    } catch {
+      /* try the next source */
+    }
+  }
   const client = clientFor(src);
   const addrArg = (user: `0x${string}`, perp?: number) =>
     perp == null ? encodeAbiParameters([{ type: "address" }], [user]) : encodeAbiParameters([{ type: "address" }, { type: "uint16" }], [user, perp]);

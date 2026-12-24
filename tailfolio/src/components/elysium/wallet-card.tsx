@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { AlertTriangle, Check, Eye, Loader2, LogOut, Wallet } from "lucide-react";
-import { ELYSIUM_TESTNET } from "@/lib/elysium/chains";
+import { ELYSIUM_MAINNET } from "@/lib/elysium/chains";
 import type { useEvmWallet } from "@/lib/elysium/use-evm-wallet";
 
 type Wallet = ReturnType<typeof useEvmWallet>;
@@ -42,7 +42,7 @@ export function WalletCard({
               <p className="font-mono text-sm">{short(wallet.address)}</p>
               <p className={`flex items-center gap-1 text-xs ${wallet.onElysium ? "text-emerald-300" : "text-amber-300"}`}>
                 {wallet.onElysium ? <Check className="size-3.5" /> : <AlertTriangle className="size-3.5" />}
-                {wallet.onElysium ? ELYSIUM_TESTNET.name : `Wrong network (chain ${wallet.chainId ?? "?"})`}
+                {wallet.onElysium ? ELYSIUM_MAINNET.name : `Wrong network (chain ${wallet.chainId ?? "?"})`}
               </p>
             </div>
           </div>
@@ -53,7 +53,7 @@ export function WalletCard({
                 disabled={wallet.busy}
                 className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-fg px-4 text-sm font-medium text-bg transition active:scale-95 disabled:opacity-60"
               >
-                {wallet.busy && <Loader2 className="size-4 animate-spin" />} Switch to Elysium Testnet
+                {wallet.busy && <Loader2 className="size-4 animate-spin" />} Switch to Elysium
               </button>
             )}
             <button onClick={wallet.disconnect} aria-label="Disconnect wallet" className="grid size-11 place-items-center rounded-xl border border-border text-muted transition hover:bg-border hover:text-fg active:scale-95">

@@ -84,10 +84,11 @@ Many wallet apps only price well-known tokens, so the rest of your wallet shows 
 
 ## Tailfolio on Elysium (EVM)
 
-The same app also has an EVM side at `/elysium`, built for the Elysium Precompiles Hackathon. It is isolated from the Solana app (separate routes, wallet, API routes and code under `src/lib/elysium` and `src/components/elysium`).
+The same app also has an EVM side at `/elysium` on Elysium mainnet, built for the Elysium Precompiles Hackathon. It is isolated from the Solana app (separate routes, wallet, API routes and code under `src/lib/elysium` and `src/components/elysium`) and is read-only: it never asks a wallet to sign.
 
-- Connect any EVM wallet (or paste an address to preview) and see native HYPE and HyperCore positions valued with CoinGecko.
-- Live HyperCore mark, oracle and best bid and offer are read straight from Elysium's EL1Read precompile, side by side with HyperEVM's L1Read and CoinGecko's price, with the gap in basis points.
+- **Portfolio:** connect any EVM wallet (or paste an address) to see every token on Elysium with CoinGecko prices, plus HyperCore withdrawable USDC and perp positions.
+- **Radar:** low-cap and newly listed tokens on Elysium and HyperEVM from CoinGecko on-chain pools, with market cap, liquidity, volume and age filters and quick risk flags.
+- **HyperCore:** mark, oracle and best bid and offer read from Elysium's EL1Read precompile (and HyperEVM's L1Read), shown against CoinGecko's price with the gap in basis points. EL1Read is live on Elysium testnet and not yet on mainnet, so the app labels each source and switches to the native precompile automatically once it answers on mainnet.
 - Full write-up, the precompile addresses and the CoinGecko endpoint table: [docs/elysium.md](docs/elysium.md).
 
 ## How CoinGecko API is used

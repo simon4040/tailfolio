@@ -4,6 +4,27 @@
  * imported by the Solana code.
  */
 
+/** Elysium mainnet (Arbitrum Orbit, settles to HyperEVM 999, HYPE is the native gas token). */
+export const ELYSIUM_MAINNET = {
+  id: 99901,
+  hexId: "0x1863d",
+  name: "Elysium",
+  rpc: "https://rpc.elysium.kinetiq.xyz",
+  explorer: "https://elysium.kinetiq.xyz/explorer",
+  nativeCurrency: { name: "HYPE", symbol: "HYPE", decimals: 18 },
+  settlesTo: "HyperEVM (999)",
+} as const;
+
+/** Parameters for wallet_addEthereumChain on mainnet. */
+export const ELYSIUM_MAINNET_WALLET_PARAMS = {
+  chainId: ELYSIUM_MAINNET.hexId,
+  chainName: ELYSIUM_MAINNET.name,
+  nativeCurrency: ELYSIUM_MAINNET.nativeCurrency,
+  rpcUrls: [ELYSIUM_MAINNET.rpc],
+  blockExplorerUrls: [ELYSIUM_MAINNET.explorer],
+};
+
+/** Testnet is kept only as a developer reference: the native EL1Read precompile is already live there. */
 export const ELYSIUM_TESTNET = {
   id: 99801,
   hexId: "0x185d9",
@@ -51,7 +72,7 @@ export const HYPERCORE_ASSETS = [
 
 export type HyperCoreCoin = (typeof HYPERCORE_ASSETS)[number]["coin"];
 
-export type SourceId = "elysium-testnet" | "hyperevm-mainnet";
+export type SourceId = "elysium-mainnet" | "hyperevm-mainnet" | "elysium-testnet";
 
 export interface SourceInfo {
   id: SourceId;
@@ -65,11 +86,25 @@ export interface SourceInfo {
   mainnetData: boolean;
   /** True for Elysium's own chain-native EL1Read precompile. */
   native: boolean;
+  /** primary: the chain the app targets. reference: same HyperCore read through HyperEVM. developer: testnet proof. */
+  role: "primary" | "reference" | "developer";
   /** Last known perp index per coin; verified on every read against perpAssetInfo. */
   hints: Record<HyperCoreCoin, number>;
 }
 
 export const SOURCES: SourceInfo[] = [
+  {
+    id: "elysium-mainnet",
+    label: "Elysium EL1Read (mainnet)",
+    short: "Elysium EL1Read",
+    chainId: 99901,
+    rpc: ELYSIUM_MAINNET.rpc,
+    api: "https://api.hyperliquid.xyz/info",
+    mainnetData: true,
+    native: true,
+    role: "primary",
+    hints: { HYPE: 159, BTC: 0, ETH: 1, SOL: 5 },
+  },
   {
     id: "elysium-testnet",
     label: "Elysium Testnet EL1Read",
@@ -79,6 +114,7 @@ export const SOURCES: SourceInfo[] = [
     api: "https://api.hyperliquid-testnet.xyz/info",
     mainnetData: false,
     native: true,
+    role: "developer",
     hints: { HYPE: 135, BTC: 3, ETH: 4, SOL: 0 },
   },
   {
@@ -90,9 +126,12 @@ export const SOURCES: SourceInfo[] = [
     api: "https://api.hyperliquid.xyz/info",
     mainnetData: true,
     native: false,
+    role: "reference",
     hints: { HYPE: 159, BTC: 0, ETH: 1, SOL: 5 },
   },
 ];
+
+export const sourceById = (id: SourceId) => SOURCES.find((s) => s.id === id) as SourceInfo;
 
 // ----- response shapes shared by the API routes and the UI -----
 
@@ -109,8 +148,11 @@ export interface PerpRead {
 }
 
 export interface SourceRead {
-  source: Pick<SourceInfo, "id" | "label" | "short" | "chainId" | "rpc" | "mainnetData" | "native">;
+  source: Pick<SourceInfo, "id" | "label" | "short" | "chainId" | "rpc" | "mainnetData" | "native" | "role">;
   ok: boolean;
+  /** live: answering. inactive: the precompile is not switched on yet. error: the RPC or read failed. */
+  status: "live" | "inactive" | "error";
+  note?: string;
   /** HyperCore block height read from the l1BlockNumber precompile (0x...0809). */
   hypercoreBlock?: number;
   latencyMs: number;
@@ -141,4 +183,58 @@ export interface AccountResponse {
   withdrawableUsd: number | null;
   positions: CorePosition[];
   note?: string;
+}
+
+// ----- CoinGecko wallet balances and radar (EVM side) -----
+
+export interface WalletHolding {
+  address: string;
+  tokenType: "native" | "erc20" | string;
+  symbol: string;
+  name: string;
+  decimals: number;
+  coinId: string | null;
+  balance: number;
+  priceUsd: number | null;
+  valueUsd: number | null;
+  change24h: number | null;
+  liquidityUsd: number | null;
+}
+
+export interface WalletBalances {
+  generatedAt: number;
+  network: string;
+  totalUsd: number;
+  holdings: WalletHolding[];
+}
+
+export type RadarNetwork = "elysium" | "hyperevm";
+export type RadarFeed = "trending" | "new" | "volume";
+
+export interface EvmToken {
+  address: string;
+  symbol: string;
+  name: string;
+  logo: string | null;
+  priceUsd: number;
+  change24h: number | null;
+  volume24h: number;
+  liquidityUsd: number;
+  fdvUsd: number | null;
+  marketCapUsd: number | null;
+  createdAt: string | null;
+  poolAddress: string;
+  dex: string | null;
+}
+
+export interface RadarResponse {
+  generatedAt: number;
+  network: RadarNetwork;
+  feed: RadarFeed;
+  tokens: EvmToken[];
+}
+
+/** The best live mainnet HyperCore source: Elysium's own precompile once active, otherwise HyperEVM's L1Read. */
+export function liveSource(r?: HyperCoreResponse): SourceRead | undefined {
+  return r?.sources.find((s) => s.source.role === "primary" && s.status === "live") ?? r?.sources.find((s) => s.source.role === "reference" && s.status === "live");
 }
