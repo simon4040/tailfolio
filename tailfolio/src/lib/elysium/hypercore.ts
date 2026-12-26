@@ -2,13 +2,16 @@ import "server-only";
 import { createPublicClient, decodeAbiParameters, encodeAbiParameters, http, type PublicClient } from "viem";
 import {
   HYPERCORE_ASSETS,
+  PIN_STALE_MS,
   PRECOMPILE,
   SOURCES,
   precompileAddress,
   type AccountResponse,
   type CorePosition,
+  type DepthResponse,
   type HyperCoreCoin,
   type PerpRead,
+  type PinStatus,
   type SourceInfo,
   type SourceRead,
 } from "./chains";
@@ -151,6 +154,22 @@ function shortError(e: unknown): string {
 
 const INACTIVE = /empty response|EL1ReadUnavailable/;
 
+/** status() at 0xE15 returns eight words: state, reason, since, coreHeight, coreTimeMs, blocksSincePin, coreAgeMs, epoch. */
+async function readPin(client: PublicClient): Promise<PinStatus | undefined> {
+  try {
+    const res = await client.call({ to: "0x0000000000000000000000000000000000000e15", data: "0x200d2ed2" });
+    if (!res.data || res.data === "0x") return undefined;
+    const [state, reason, , coreHeight, coreTimeMs, blocksSincePin, ageMs, epoch] = decodeAbiParameters(
+      [{ type: "uint8" }, { type: "uint8" }, { type: "uint64" }, { type: "uint64" }, { type: "uint64" }, { type: "uint64" }, { type: "uint64" }, { type: "uint64" }],
+      res.data,
+    );
+    const age = Number(ageMs);
+    return { state: Number(state), reason: Number(reason), coreHeight: Number(coreHeight), coreTimeMs: Number(coreTimeMs), blocksSincePin: Number(blocksSincePin), ageMs: age, epoch: epoch.toString(), stale: Number(state) !== 0 || age > PIN_STALE_MS };
+  } catch {
+    return undefined;
+  }
+}
+
 export async function readSource(src: SourceInfo): Promise<SourceRead> {
   const started = Date.now();
   const client = clientFor(src);
@@ -178,13 +197,14 @@ export async function readSource(src: SourceInfo): Promise<SourceRead> {
   }
 
   try {
-    const perps = await Promise.all(HYPERCORE_ASSETS.map((a) => readPerp(src, client, a.coin)));
+    const [perps, pin] = await Promise.all([Promise.all(HYPERCORE_ASSETS.map((a) => readPerp(src, client, a.coin))), src.native ? readPin(client) : Promise.resolve(undefined)]);
     const ok = perps.some((p) => p.mark != null);
     return {
       source: meta,
       ok,
       status: ok ? "live" : "error",
-      hypercoreBlock: height,
+      hypercoreBlock: pin?.coreHeight ?? height,
+      pin,
       latencyMs: Date.now() - started,
       perps,
       error: ok ? undefined : perps.find((p) => p.error)?.error ?? "No reads returned",
@@ -243,5 +263,59 @@ export async function readAccount(address: `0x${string}`): Promise<AccountRespon
     sourceId: src.id,
     withdrawableUsd: withdrawable,
     positions: positions.filter((p): p is CorePosition => p !== null),
+  };
+}
+
+const LEVELS_ABI = [{ type: "tuple[]", components: [{ name: "px", type: "uint64" }, { name: "sz", type: "uint64" }, { name: "n", type: "uint64" }] }] as const;
+
+/** Walk one side of the book with a USD notional and report the average fill and slippage against the mid. */
+function walk(levels: { px: number; sz: number }[], usd: number, mid: number, side: "buy" | "sell") {
+  let left = usd;
+  let cost = 0;
+  let size = 0;
+  for (const l of levels) {
+    const take = Math.min(left, l.px * l.sz);
+    cost += take;
+    size += take / l.px;
+    left -= take;
+    if (left <= 0.000001) break;
+  }
+  const filledUsd = usd - Math.max(0, left);
+  const avgPx = size > 0 ? cost / size : null;
+  const slip = avgPx != null && mid > 0 ? ((side === "buy" ? avgPx / mid : mid / avgPx) - 1) * 10_000 : null;
+  return { avgPx, slippageBps: slip, filledUsd, enough: left <= 0.000001 };
+}
+
+/**
+ * Order book depth through EL1Read's l2Book extension (0x8F0). HyperEVM's L1Read has no book read, so this
+ * only works on a chain where Elysium's native EL1Read is switched on (testnet today).
+ */
+export async function readDepth(src: SourceInfo, coin: HyperCoreCoin, notionalUsd: number): Promise<DepthResponse> {
+  const client = clientFor(src);
+  await callPrecompile(client, PRECOMPILE.l1BlockNumber); // throws "empty response" when EL1Read is not active
+  const found = await verifiedIndex(src, client, coin);
+  if (!found) throw new Error(`${coin} has no perp market on this HyperCore`);
+  const asset = found.index;
+  const info = await callPrecompile(client, PRECOMPILE.l2BookInfo, u32(asset));
+  const [pxDec, szDec, bidLevels, askLevels] = decodeAbiParameters([{ type: "uint8" }, { type: "uint8" }, { type: "uint64" }, { type: "uint64" }], info);
+  const page = async (side: 0 | 1) => {
+    const raw = await callPrecompile(client, PRECOMPILE.l2Book, encodeAbiParameters([{ type: "uint32" }, { type: "uint8" }, { type: "uint64" }], [asset, side, 0n]));
+    const [levels] = decodeAbiParameters(LEVELS_ABI, raw);
+    return levels.map((l) => ({ px: Number(l.px) / 10 ** Number(pxDec), sz: Number(l.sz) / 10 ** Number(szDec) }));
+  };
+  const [bids, asks] = await Promise.all([page(0), page(1)]);
+  const best = { bid: bids[0]?.px ?? 0, ask: asks[0]?.px ?? 0 };
+  const midPx = best.bid > 0 && best.ask > 0 ? (best.bid + best.ask) / 2 : best.bid || best.ask;
+  return {
+    generatedAt: Date.now(),
+    coin,
+    sourceId: src.id,
+    midPx,
+    bidLevels: Number(bidLevels),
+    askLevels: Number(askLevels),
+    notionalUsd,
+    buy: walk(asks, notionalUsd, midPx, "buy"),
+    sell: walk(bids, notionalUsd, midPx, "sell"),
+    top: { bids: bids.slice(0, 5), asks: asks.slice(0, 5) },
   };
 }

@@ -7,12 +7,14 @@ import {
   PRECOMPILE,
   liveSource,
   precompileAddress,
+  type DepthResponse,
+  type HyperCoreCoin,
   type HyperCoreResponse,
   type PerpRead,
   type PricesResponse,
   type SourceRead,
 } from "@/lib/elysium/chains";
-import { formatUsd } from "@/lib/format";
+import { formatCompactUsd, formatUsd } from "@/lib/format";
 import { useApi } from "@/lib/use-api";
 import { SourceBadge } from "./source-badge";
 
@@ -21,8 +23,10 @@ const gapBps = (mark: number | undefined, ref: number | undefined) => (mark && r
 type Verdict = { label: string; tone: "good" | "warn" | "bad" | "none" };
 
 /** Plain-language read of a precompile price against the CoinGecko price for the same asset. */
-function verdict(perp: PerpRead | undefined, gap: number | null): Verdict {
+function verdict(perp: PerpRead | undefined, gap: number | null, stale = false): Verdict {
   if (!perp || perp.mark == null) return { label: "No read", tone: "none" };
+  // A price from an old HyperCore snapshot must not be trusted, whatever it says.
+  if (stale) return { label: "Stale pin", tone: "bad" };
   if ((perp.spreadBps ?? 0) > 300) return { label: "Thin book", tone: "warn" };
   if (gap == null) return { label: "No reference", tone: "none" };
   const a = Math.abs(gap);
@@ -38,9 +42,9 @@ const TONE = {
   none: "border-border bg-border/40 text-muted",
 } as const;
 
-function Reading({ perp, cg, kind }: { perp?: PerpRead; cg?: number; kind: "elysium" | "hyperevm" }) {
+function Reading({ perp, cg, kind, stale = false }: { perp?: PerpRead; cg?: number; kind: "elysium" | "hyperevm"; stale?: boolean }) {
   const gap = gapBps(perp?.mark, cg);
-  const v = verdict(perp, gap);
+  const v = verdict(perp, gap, stale);
   return (
     <div className="min-w-0 rounded-2xl border border-border bg-bg/40 p-3">
       <div className="flex items-center justify-between gap-2">
@@ -75,7 +79,52 @@ function SourceStatus({ read }: { read?: SourceRead }) {
     <span className={`inline-flex items-center gap-1.5 text-xs ${tone}`}>
       <span className={`size-1.5 rounded-full ${dot}`} aria-hidden />
       {read.source.short} ({read.source.chainId}) {text}
+      {read.pin && <span className={read.pin.stale ? "text-rose-300" : "text-muted"}> · pin {read.pin.ageMs} ms old · epoch {read.pin.epoch}{read.pin.stale ? " · stale" : ""}</span>}
     </span>
+  );
+}
+
+const DEPTH_SIZES = [1_000, 10_000, 100_000] as const;
+
+/** Order book depth through EL1Read's l2Book extension: what a market order of a given size would cost right now. */
+function DepthCheck() {
+  const [coin, setCoin] = useState<HyperCoreCoin>("BTC");
+  const [usd, setUsd] = useState<number>(10_000);
+  const depth = useApi<DepthResponse & { error?: string }>(`/api/elysium/depth?net=testnet&coin=${coin}&usd=${usd}`, { refreshMs: 10_000 });
+  const d = depth.data && !depth.data.error ? depth.data : null;
+  const row = (label: string, r: DepthResponse["buy"]) => (
+    <div className="rounded-xl border border-border px-3 py-2">
+      <p className="text-[10px] uppercase tracking-wide text-muted">{label}</p>
+      {r.enough ? (
+        <p className="mt-0.5 tabular-nums"><span className="font-semibold">{r.slippageBps != null ? `${r.slippageBps.toFixed(1)} bps` : "N/A"}</span> <span className="text-muted">slippage · avg {r.avgPx != null ? formatUsd(r.avgPx) : "N/A"}</span></p>
+      ) : (
+        <p className="mt-0.5 text-amber-200">Larger than the first 20 levels (filled {formatUsd(r.filledUsd)}). Thin for this size.</p>
+      )}
+    </div>
+  );
+  return (
+    <div className="mt-4 border-t border-border pt-4">
+      <p className="font-medium">Order book depth, read natively (0x8F0)</p>
+      <p className="mt-1 text-xs text-muted">HyperEVM&apos;s L1Read has no book read. EL1Read adds one, so a contract can size an action to the real depth.</p>
+      <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Depth check">
+        {HYPERCORE_ASSETS.map((a) => (
+          <button key={a.coin} type="button" onClick={() => setCoin(a.coin)} aria-pressed={coin === a.coin} className={`min-h-10 rounded-full border px-3.5 text-sm transition active:scale-95 ${coin === a.coin ? "border-fg bg-fg text-bg" : "border-border text-muted hover:text-fg"}`}>{a.coin}</button>
+        ))}
+        <span className="mx-1 hidden w-px bg-border sm:block" aria-hidden />
+        {DEPTH_SIZES.map((s) => (
+          <button key={s} type="button" onClick={() => setUsd(s)} aria-pressed={usd === s} className={`min-h-10 rounded-full border px-3.5 text-sm transition active:scale-95 ${usd === s ? "border-cyan-300/50 bg-cyan-300/15 text-cyan-100" : "border-border text-muted hover:text-fg"}`}>{formatCompactUsd(s)}</button>
+        ))}
+      </div>
+      {depth.data?.error && <p className="mt-2 text-xs text-amber-200">{depth.data.error}</p>}
+      {!d && !depth.data?.error && <p className="mt-2 text-xs text-muted">Reading the book…</p>}
+      {d && (
+        <div className="mt-3 grid gap-2 text-xs sm:grid-cols-2">
+          {row(`Buy ${formatCompactUsd(d.notionalUsd)} of ${d.coin}`, d.buy)}
+          {row(`Sell ${formatCompactUsd(d.notionalUsd)} of ${d.coin}`, d.sell)}
+          <p className="text-muted sm:col-span-2 tabular-nums">Mid {formatUsd(d.midPx)} · {d.bidLevels} bid and {d.askLevels} ask levels resting · testnet data</p>
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -101,6 +150,7 @@ function DeveloperProof() {
             ))}
           </ul>
           <p className="mt-2 text-xs text-muted">Testnet markets can be thin, so their spreads are wider than mainnet.</p>
+          <DepthCheck />
         </div>
       )}
     </details>
@@ -152,7 +202,7 @@ export function HyperCorePanel({ hypercore, prices, error }: { hypercore?: Hyper
           const cg = prices?.prices[a.coingeckoId]?.usd;
           const e = elysium?.perps.find((p) => p.coin === a.coin);
           const h = hyperevm?.perps.find((p) => p.coin === a.coin);
-          const tones = [e, h].map((p) => verdict(p, gapBps(p?.mark, cg)).tone);
+          const tones = [verdict(e, gapBps(e?.mark, cg), elysium?.pin?.stale), verdict(h, gapBps(h?.mark, cg))].map((v) => v.tone);
           const alert = tones.includes("bad") || tones.includes("warn");
           return (
             <li key={a.coin} className="rounded-2xl border border-border p-3 sm:p-4">
@@ -167,7 +217,7 @@ export function HyperCorePanel({ hypercore, prices, error }: { hypercore?: Hyper
                 </div>
               </div>
               <div className={`mt-3 grid gap-3 ${elysiumInactive ? "" : "sm:grid-cols-2"}`}>
-                {!elysiumInactive && <Reading perp={e} cg={cg} kind="elysium" />}
+                {!elysiumInactive && <Reading perp={e} cg={cg} kind="elysium" stale={elysium?.pin?.stale} />}
                 <Reading perp={h} cg={cg} kind="hyperevm" />
               </div>
             </li>

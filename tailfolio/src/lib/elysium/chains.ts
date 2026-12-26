@@ -58,6 +58,9 @@ export const PRECOMPILE = {
   l1BlockNumber: 0x809,
   perpAssetInfo: 0x80a,
   bbo: 0x80e,
+  /** Elysium extensions (not in HyperEVM L1Read): order book pages and book metadata. */
+  l2Book: 0x8f0,
+  l2BookInfo: 0x8f1,
 } as const;
 
 export const precompileAddress = (n: number) => `0x${n.toString(16).padStart(40, "0")}` as `0x${string}`;
@@ -147,6 +150,24 @@ export interface PerpRead {
   error?: string;
 }
 
+/** Health of the HyperCore snapshot ("pin") that EL1Read serves, from status() at 0xE15. */
+export interface PinStatus {
+  /** 0 means live. Anything else is an outage, lagging or recovery state. */
+  state: number;
+  reason: number;
+  coreHeight: number;
+  coreTimeMs: number;
+  blocksSincePin: number;
+  /** Age of the pin in milliseconds; freshness checks measure this. */
+  ageMs: number;
+  epoch: string;
+  /** True when the pin is older than PIN_STALE_MS or the chain reports a non-live state. */
+  stale: boolean;
+}
+
+/** A pin older than this is treated as stale for display and for the Guard's default policy. */
+export const PIN_STALE_MS = 2_000;
+
 export interface SourceRead {
   source: Pick<SourceInfo, "id" | "label" | "short" | "chainId" | "rpc" | "mainnetData" | "native" | "role">;
   ok: boolean;
@@ -155,9 +176,26 @@ export interface SourceRead {
   note?: string;
   /** HyperCore block height read from the l1BlockNumber precompile (0x...0809). */
   hypercoreBlock?: number;
+  /** Native EL1Read only: snapshot health from status() at 0xE15. */
+  pin?: PinStatus;
   latencyMs: number;
   perps: PerpRead[];
   error?: string;
+}
+
+/** Order book depth read from EL1Read's l2Book extension (0x8F0), with the slippage of a market order walking it. */
+export interface DepthResponse {
+  generatedAt: number;
+  coin: HyperCoreCoin;
+  sourceId: SourceId;
+  midPx: number;
+  /** Total resting levels on each side, and how many we read (the first page of 20). */
+  bidLevels: number;
+  askLevels: number;
+  notionalUsd: number;
+  buy: { avgPx: number | null; slippageBps: number | null; filledUsd: number; enough: boolean };
+  sell: { avgPx: number | null; slippageBps: number | null; filledUsd: number; enough: boolean };
+  top: { bids: { px: number; sz: number }[]; asks: { px: number; sz: number }[] };
 }
 
 export interface HyperCoreResponse {

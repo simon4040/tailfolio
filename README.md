@@ -89,6 +89,8 @@ The same app also has an EVM side at `/elysium` on Elysium mainnet, built for th
 - **Portfolio:** connect any EVM wallet (or paste an address) to see every token on Elysium with CoinGecko prices, plus HyperCore withdrawable USDC and perp positions.
 - **Radar:** low-cap and newly listed tokens on Elysium and HyperEVM from CoinGecko on-chain pools, with market cap, liquidity, volume and age filters and quick risk flags.
 - **HyperCore:** mark, oracle and best bid and offer read from Elysium's EL1Read precompile (and HyperEVM's L1Read), shown against CoinGecko's price with the gap in basis points. EL1Read is live on Elysium testnet and not yet on mainnet, so the app labels each source and switches to the native precompile automatically once it answers on mainnet.
+- **Depth and health:** pin age and epoch from `status()`, and order book depth with slippage for a given order size from EL1Read's `l2Book` extension (live on testnet).
+- **Hackathon docs:** the plan, the Tailfolio Guard contract spec, the submission write-up draft, the checklist and the pre-existing work baseline are in [`docs/`](docs/) (`elysium-hackathon-plan.md`, `elysium-guard-spec.md`, `elysium-submission.md`, `elysium-checklist.md`, `pre-existing-work.md`).
 - **Performance, alerts and sharing:** an estimated performance chart (24H, 7D, 30D), price and liquidity alerts with a notification bell, and a shareable portfolio card that hides the balance by default.
 - Full write-up, the precompile addresses and the CoinGecko endpoint table: [docs/elysium.md](docs/elysium.md).
 
